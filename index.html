@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Sudoku</title>
-  <meta name="description" content="Sudoku : un Sudoku élégant, gratuit et hors ligne. Cinq niveaux, notes, indices expliqués, défi du jour.">
+  <meta name="description" content="" data-i18n-content="app.description">
   <meta name="theme-color" content="#f4f5fb" id="meta-theme">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -23,68 +23,73 @@
       <header class="topbar">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
-          <h1 id="home-title"><strong>Sudoku</strong></h1>
+          <h1 id="home-title"><strong data-i18n="app.title">Sudoku</strong></h1>
         </div>
         <div class="topbar-actions">
-          <button class="icon-btn" data-action="open-stats" aria-label="Statistiques" data-icon="chart"></button>
-          <button class="icon-btn" data-action="open-settings" aria-label="Réglages" data-icon="settings"></button>
+          <label class="lang-picker" data-i18n-title="settings.language">
+            <span class="lang-globe" data-icon="globe" aria-hidden="true"></span>
+            <span class="lang-short" id="lang-short" aria-hidden="true">EN</span>
+            <select id="lang-select" data-i18n-aria="settings.language"></select>
+          </label>
+          <button class="icon-btn" data-action="open-stats" data-i18n-aria="stats.title" data-icon="chart"></button>
+          <button class="icon-btn" data-action="open-settings" data-i18n-aria="settings.title" data-icon="settings"></button>
         </div>
       </header>
 
       <div class="home-body">
         <button class="card card-continue" id="continue-card" data-action="continue" hidden>
-          <span class="card-kicker">Partie en cours</span>
-          <span class="card-title" id="continue-title">Moyen</span>
-          <span class="card-meta" id="continue-meta">04:12 · 35 %</span>
+          <span class="card-kicker" data-i18n="home.inProgress"></span>
+          <span class="card-title" id="continue-title"></span>
+          <span class="card-meta" id="continue-meta"></span>
           <span class="progress"><span class="progress-bar" id="continue-progress"></span></span>
-          <span class="card-cta" data-icon="play">Continuer</span>
+          <span class="card-cta" data-icon="play" data-i18n="home.continue"></span>
         </button>
 
         <div class="card card-daily" id="daily-card">
           <div class="daily-head">
-            <span class="card-kicker">Défi du jour</span>
+            <span class="card-kicker" data-i18n="daily.title"></span>
             <span class="daily-date" id="daily-date"></span>
           </div>
           <div class="daily-body">
-            <div class="daily-cal" aria-hidden="true"><span id="daily-day">29</span><small id="daily-month">nov.</small></div>
+            <div class="daily-cal" aria-hidden="true"><span id="daily-day"></span><small id="daily-month"></small></div>
             <div class="daily-info">
-              <span class="card-title" id="daily-level">Difficile</span>
-              <span class="card-meta" id="daily-meta">Même grille pour tous aujourd'hui</span>
+              <span class="card-title" id="daily-level"></span>
+              <span class="card-meta" id="daily-meta"></span>
             </div>
-            <button class="btn btn-ghost" data-action="daily" id="daily-btn">Jouer</button>
+            <button class="btn btn-ghost" data-action="daily" id="daily-btn"></button>
           </div>
         </div>
 
-        <h2 class="section-title">Nouvelle partie</h2>
-        <div class="levels" role="radiogroup" aria-label="Niveau de difficulté" id="levels"></div>
+        <h2 class="section-title" data-i18n="home.newGame"></h2>
+        <div class="levels" role="radiogroup" data-i18n-aria="home.difficulty" id="levels"></div>
         <button class="btn btn-primary btn-wide" data-action="new-game" id="new-game-btn">
-          <span data-icon="sparkle"></span> Générer une grille
+          <span data-icon="sparkle"></span> <span data-i18n="home.generate"></span>
         </button>
 
         <button class="card card-editor" data-action="open-editor">
           <span class="card-icon" data-icon="edit"></span>
           <span class="card-text">
-            <span class="card-title">Saisir une grille existante</span>
-            <span class="card-meta">Recopie un Sudoku de ton journal, valide-le et joue</span>
+            <span class="card-title" data-i18n="home.enterTitle"></span>
+            <span class="card-meta" data-i18n="home.enterText"></span>
           </span>
           <span class="chev" data-icon="chevron"></span>
         </button>
 
-        <p class="home-foot">Astuce : installe l'app sur ton écran d'accueil pour jouer hors ligne.</p>
+        <p class="home-foot" data-i18n="home.tip"></p>
       </div>
     </section>
 
     <!-- ============ JEU ============ -->
-    <section class="screen screen-game" id="screen-game" aria-label="Partie">
+    <section class="screen screen-game" id="screen-game" data-i18n-aria="game.aria">
       <header class="topbar topbar-game">
-        <button class="icon-btn" data-action="home" aria-label="Accueil" data-icon="back"></button>
+        <button class="icon-btn" data-action="home" data-i18n-aria="common.home" data-icon="back"></button>
         <div class="game-title">
-          <span id="game-level">Moyen</span>
-          <span class="game-sub" id="game-sub">Partie classique</span>
+          <span id="game-level"></span>
+          <span class="game-sub" id="game-sub"></span>
         </div>
         <div class="topbar-actions">
-          <button class="icon-btn" data-action="game-menu" aria-label="Plus d'options" data-icon="more"></button>
-          <button class="icon-btn" data-action="open-settings" aria-label="Réglages" data-icon="settings"></button>
+          <button class="icon-btn" data-action="game-menu" data-i18n-aria="menu.more" data-icon="more"></button>
+          <button class="icon-btn" data-action="open-settings" data-i18n-aria="settings.title" data-icon="settings"></button>
         </div>
       </header>
 
@@ -92,14 +97,14 @@
         <div class="board-col">
           <div class="statusbar">
             <div class="stat" id="mistakes-wrap" aria-live="polite">
-              <span class="stat-label">Erreurs</span>
+              <span class="stat-label" data-i18n="game.mistakes"></span>
               <span class="mistakes" id="mistakes"></span>
             </div>
             <div class="stat stat-hints">
-              <span class="stat-label">Indices</span>
+              <span class="stat-label" data-i18n="game.hints"></span>
               <span class="stat-value" id="hints-used">0</span>
             </div>
-            <button class="timer" id="timer-btn" data-action="pause" aria-label="Mettre en pause">
+            <button class="timer" id="timer-btn" data-action="pause" data-i18n-aria="game.pause">
               <span class="timer-value" id="timer">00:00</span>
               <span class="timer-icon" data-icon="pause"></span>
             </button>
@@ -107,72 +112,72 @@
 
           <button class="learn-strip" id="learn-strip" data-action="learn-open" hidden>
             <span class="learn-strip-icon" data-icon="cap"></span>
-            <span class="learn-strip-text"><strong id="learn-count">0 technique</strong><span id="learn-names"></span></span>
+            <span class="learn-strip-text"><strong id="learn-count"></strong><span id="learn-names"></span></span>
             <span class="chev" data-icon="chevron"></span>
           </button>
           <div class="board-wrap">
-            <div class="board" id="board" role="grid" aria-label="Grille de Sudoku" tabindex="0"></div>
+            <div class="board" id="board" role="grid" data-i18n-aria="game.board" tabindex="0"></div>
             <svg class="links" id="links" viewBox="0 0 900 900" aria-hidden="true"></svg>
             <div class="pause-overlay" id="pause-overlay" hidden>
-              <button class="pause-play" data-action="resume" aria-label="Reprendre" data-icon="play"></button>
-              <p class="pause-title">Pause</p>
+              <button class="pause-play" data-action="resume" data-i18n-aria="game.resume" data-icon="play"></button>
+              <p class="pause-title" data-i18n="game.paused"></p>
               <p class="pause-meta" id="pause-meta"></p>
             </div>
           </div>
         </div>
 
         <div class="controls-col">
-          <div class="modebar" role="radiogroup" aria-label="Mode de saisie">
-            <button class="mode" role="radio" data-mode="pen" aria-checked="true"><span data-icon="pen"></span><span>Stylo</span></button>
-            <button class="mode" role="radio" data-mode="corner" aria-checked="false" aria-label="Notes positionnelles (coin)"><span data-icon="corner"></span><span><span class="long">Notes </span>coin</span></button>
-            <button class="mode" role="radio" data-mode="center" aria-checked="false" aria-label="Notes centrales"><span data-icon="center"></span><span><span class="long">Notes </span>centre</span></button>
+          <div class="modebar" role="radiogroup" data-i18n-aria="mode.aria">
+            <button class="mode" role="radio" data-mode="pen" aria-checked="true"><span data-icon="pen"></span><span data-i18n="mode.pen"></span></button>
+            <button class="mode" role="radio" data-mode="corner" aria-checked="false" data-i18n-aria="mode.cornerAria"><span data-icon="corner"></span><span><span class="long" data-i18n="mode.cornerLong"></span><span class="short" data-i18n="mode.corner"></span></span></button>
+            <button class="mode" role="radio" data-mode="center" aria-checked="false" data-i18n-aria="mode.centerAria"><span data-icon="center"></span><span><span class="long" data-i18n="mode.centerLong"></span><span class="short" data-i18n="mode.center"></span></span></button>
           </div>
 
           <div class="toolbar">
-            <button class="tool" data-action="undo" id="undo-btn" aria-label="Annuler"><span data-icon="undo"></span><span>Annuler</span></button>
-            <button class="tool" data-action="redo" id="redo-btn" aria-label="Rétablir"><span data-icon="redo"></span><span>Rétablir</span></button>
-            <button class="tool" data-action="erase" aria-label="Effacer"><span data-icon="eraser"></span><span>Effacer</span></button>
-            <button class="tool" data-action="fast-notes" aria-label="Notes rapides"><span data-icon="bolt"></span><span>Notes rapides</span></button>
-            <button class="tool" data-action="hint" aria-label="Indice"><span data-icon="bulb"></span><span>Indice</span></button>
-            <button class="tool tool-learn" data-action="learn" id="learn-btn" aria-label="Mode apprentissage" aria-pressed="false"><span data-icon="cap"></span><span>Apprendre</span></button>
+            <button class="tool" data-action="undo" id="undo-btn" data-i18n-aria="tool.undo"><span data-icon="undo"></span><span data-i18n="tool.undo"></span></button>
+            <button class="tool" data-action="redo" id="redo-btn" data-i18n-aria="tool.redo"><span data-icon="redo"></span><span data-i18n="tool.redo"></span></button>
+            <button class="tool" data-action="erase" data-i18n-aria="tool.erase"><span data-icon="eraser"></span><span data-i18n="tool.erase"></span></button>
+            <button class="tool" data-action="fast-notes" data-i18n-aria="tool.fastNotes"><span data-icon="bolt"></span><span data-i18n="tool.fastNotes"></span></button>
+            <button class="tool" data-action="hint" data-i18n-aria="tool.hint"><span data-icon="bulb"></span><span data-i18n="tool.hint"></span></button>
+            <button class="tool tool-learn" data-action="learn" id="learn-btn" data-i18n-aria="tool.learnAria" aria-pressed="false"><span data-icon="cap"></span><span data-i18n="tool.learn"></span></button>
           </div>
 
-          <div class="numpad" id="numpad" aria-label="Pavé numérique"></div>
-          <p class="kbd-help">Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · L apprentissage · Espace pause</p>
+          <div class="numpad" id="numpad" data-i18n-aria="game.numpad"></div>
+          <p class="kbd-help" data-i18n="game.kbdHelp"></p>
         </div>
       </div>
     </section>
 
     <!-- ============ ÉDITEUR ============ -->
-    <section class="screen screen-editor" id="screen-editor" aria-label="Éditeur de grille">
+    <section class="screen screen-editor" id="screen-editor" data-i18n-aria="editor.aria">
       <header class="topbar topbar-game">
-        <button class="icon-btn" data-action="home" aria-label="Accueil" data-icon="back"></button>
+        <button class="icon-btn" data-action="home" data-i18n-aria="common.home" data-icon="back"></button>
         <div class="game-title">
-          <span>Éditeur</span>
-          <span class="game-sub">Saisis les chiffres de départ</span>
+          <span data-i18n="editor.title"></span>
+          <span class="game-sub" data-i18n="editor.sub"></span>
         </div>
         <div class="topbar-actions">
-          <button class="icon-btn" data-action="editor-paste" aria-label="Coller une grille" data-icon="paste"></button>
+          <button class="icon-btn" data-action="editor-paste" data-i18n-aria="paste.title" data-icon="paste"></button>
         </div>
       </header>
       <div class="game-layout">
         <div class="board-col">
           <div class="editor-status" id="editor-status" aria-live="polite">
-            <span class="badge" id="editor-badge">0 indice</span>
-            <span id="editor-msg">Touche une case puis un chiffre.</span>
+            <span class="badge" id="editor-badge"></span>
+            <span id="editor-msg"></span>
           </div>
           <div class="board-wrap">
-            <div class="board board-editor" id="editor-board" role="grid" aria-label="Grille à saisir" tabindex="0"></div>
+            <div class="board board-editor" id="editor-board" role="grid" data-i18n-aria="editor.board" tabindex="0"></div>
           </div>
         </div>
         <div class="controls-col">
           <div class="numpad" id="editor-numpad"></div>
           <div class="editor-actions">
-            <button class="btn btn-ghost" data-action="editor-clear"><span data-icon="trash"></span> Tout effacer</button>
-            <button class="btn btn-ghost" data-action="editor-erase"><span data-icon="eraser"></span> Effacer la case</button>
-            <button class="btn btn-ghost" data-action="editor-validate"><span data-icon="check"></span> Valider</button>
-            <button class="btn btn-ghost" data-action="editor-solve"><span data-icon="eye"></span> Voir la solution</button>
-            <button class="btn btn-primary btn-wide" data-action="editor-play" id="editor-play"><span data-icon="play"></span> Jouer cette grille</button>
+            <button class="btn btn-ghost" data-action="editor-clear"><span data-icon="trash"></span> <span data-i18n="editor.clear"></span></button>
+            <button class="btn btn-ghost" data-action="editor-erase"><span data-icon="eraser"></span> <span data-i18n="editor.eraseCell"></span></button>
+            <button class="btn btn-ghost" data-action="editor-validate"><span data-icon="check"></span> <span data-i18n="editor.validate"></span></button>
+            <button class="btn btn-ghost" data-action="editor-solve"><span data-icon="eye"></span> <span data-i18n="editor.showSolution"></span></button>
+            <button class="btn btn-primary btn-wide" data-action="editor-play" id="editor-play"><span data-icon="play"></span> <span data-i18n="editor.play"></span></button>
           </div>
         </div>
       </div>
@@ -189,7 +194,7 @@
     <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
     <div class="loading" id="loading" hidden>
       <div class="loading-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p>Génération d'une grille unique…</p>
+      <p data-i18n="loading.generating"></p>
     </div>
   </div>
 

@@ -1,0 +1,621 @@
+{
+  "app": {
+    "title": "Sudoku",
+    "description": "Un Sudoku élégant, gratuit et hors ligne : cinq niveaux, notes, indices expliqués, mode Apprentissage et défi du jour."
+  },
+  "common": {
+    "home": "Accueil",
+    "close": "Fermer",
+    "next": "Suivant",
+    "erase": "Effacer",
+    "confirm": "Confirmer ?",
+    "tapAgain": "Toucher encore pour confirmer"
+  },
+  "level": {
+    "easy": "Facile",
+    "medium": "Moyen",
+    "hard": "Difficile",
+    "expert": "Expert",
+    "extreme": "Extrême"
+  },
+  "home": {
+    "inProgress": "Partie en cours",
+    "continue": "Continuer",
+    "newGame": "Nouvelle partie",
+    "difficulty": "Niveau de difficulté",
+    "generate": "Générer une grille",
+    "enterTitle": "Saisir une grille existante",
+    "enterText": "Recopie un Sudoku de ton journal, valide-le et joue",
+    "tip": "Astuce : installe l’app sur ton écran d’accueil pour jouer hors ligne.",
+    "best": "Record {time}",
+    "wonOf": "{won}/{played} gagnées",
+    "neverPlayed": "Jamais jouée",
+    "continueMeta": {
+      "one": "{time} · {pct} % · {count} erreur",
+      "other": "{time} · {pct} % · {count} erreurs"
+    }
+  },
+  "daily": {
+    "title": "Défi du jour",
+    "done": {
+      "one": "Réussi en {time} · série de {count} jour",
+      "other": "Réussi en {time} · série de {count} jours"
+    },
+    "streak": {
+      "one": "Série en cours : {count} jour",
+      "other": "Série en cours : {count} jours"
+    },
+    "same": "Même grille pour tout le monde aujourd’hui",
+    "replay": "Rejouer",
+    "play": "Jouer"
+  },
+  "game": {
+    "aria": "Partie",
+    "titleDaily": "Défi du jour · {level}",
+    "custom": "Grille personnalisée",
+    "exercise": "Exercice",
+    "subDaily": "Défi du jour",
+    "subCustom": "Niveau estimé : {level}",
+    "subExercise": "Technique : {name}",
+    "subClassic": "Partie classique",
+    "mistakes": "Erreurs",
+    "hints": "Indices",
+    "mistakesOf": "{n} sur {max}",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "paused": "Pause",
+    "pauseMeta": "{level} · {time} · {pct} %",
+    "board": "Grille de Sudoku",
+    "numpad": "Pavé numérique",
+    "numLabel": {
+      "one": "{d}, reste {count}",
+      "other": "{d}, reste {count}"
+    },
+    "kbdHelp": "Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · L apprentissage · Espace pause"
+  },
+  "mode": {
+    "aria": "Mode de saisie",
+    "pen": "Stylo",
+    "corner": "Coin",
+    "cornerLong": "Notes coin",
+    "cornerAria": "Notes positionnelles (coin)",
+    "center": "Centre",
+    "centerLong": "Notes centre",
+    "centerAria": "Notes centrales"
+  },
+  "tool": {
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "erase": "Effacer",
+    "fastNotes": "Notes rapides",
+    "hint": "Indice",
+    "learn": "Apprendre",
+    "learnAria": "Mode apprentissage"
+  },
+  "toast": {
+    "pickCell": "Choisis d’abord une case",
+    "given": "Ce chiffre fait partie de la grille de départ",
+    "fastNotes": {
+      "one": "Notes rapides : {count} case complétée",
+      "other": "Notes rapides : {count} cases complétées"
+    },
+    "notesUpToDate": "Toutes les notes sont déjà à jour",
+    "lastChance": "Dernière chance : encore une erreur et c’est fini",
+    "notesUpdated": "Notes mises à jour",
+    "eliminated": {
+      "one": "{count} candidat éliminé (annulable)",
+      "other": "{count} candidats éliminés (annulable)"
+    },
+    "pickEmpty": "Choisis des cases vides",
+    "found": "Bravo, motif trouvé !",
+    "exerciseFailed": "Exercice introuvable pour le moment, réessaie",
+    "exerciseStart": "Exercice : trouve le motif « {name} »",
+    "statsReset": "Statistiques réinitialisées",
+    "restarted": "Grille remise à zéro",
+    "linkCopied": "Lien copié dans le presse-papiers",
+    "clipboardDenied": "Presse-papiers inaccessible : colle manuellement",
+    "need81": "Il faut exactement 81 cases",
+    "mustBeValid": "La grille doit être valide pour être jouée"
+  },
+  "win": {
+    "title": "Bravo !",
+    "daily": "Défi du jour réussi",
+    "custom": "Grille personnalisée résolue",
+    "exercise": "Exercice réussi",
+    "level": "Grille de niveau {level} résolue",
+    "record": "Nouveau record !",
+    "again": "Nouvelle grille · {level}"
+  },
+  "lose": {
+    "title": "Partie terminée",
+    "text": "Trois erreurs : la grille est verrouillée. Tu avais résolu {pct} % en {time}.",
+    "second": "Seconde chance (continuer)",
+    "new": "Nouvelle grille"
+  },
+  "stats": {
+    "title": "Statistiques",
+    "time": "Temps",
+    "mistakes": {
+      "one": "Erreur",
+      "other": "Erreurs"
+    },
+    "hints": {
+      "one": "Indice",
+      "other": "Indices"
+    },
+    "record": "Record",
+    "streak": "Série",
+    "wins": "Victoires",
+    "played": "Parties",
+    "rate": "Taux",
+    "pct": "{pct} %",
+    "bestTime": "Meilleur temps",
+    "avgTime": "Temps moyen",
+    "noMistake": "Sans erreur",
+    "currentStreak": "Série actuelle",
+    "bestStreak": "Meilleure série",
+    "dailyStreak": "Défis d’affilée"
+  },
+  "menu": {
+    "title": "Options de la partie",
+    "more": "Plus d’options",
+    "restart": "Recommencer cette grille",
+    "clearNotes": "Effacer toutes les notes",
+    "share": "Partager cette grille",
+    "edit": "Ouvrir dans l’éditeur"
+  },
+  "share": {
+    "text": "Essaie cette grille de Sudoku !"
+  },
+  "settings": {
+    "title": "Réglages",
+    "language": "Langue",
+    "theme": "Thème",
+    "themes": {
+      "auto": "Auto",
+      "light": "Clair",
+      "dark": "Sombre",
+      "contrast": "Contraste"
+    },
+    "groups": {
+      "game": "Jeu",
+      "visual": "Aide visuelle",
+      "feel": "Sensations"
+    },
+    "items": {
+      "mistakeLimit": "Limite de 3 erreurs",
+      "autoRemoveNotes": "Retrait automatique des notes",
+      "digitFirst": "Saisie « chiffre d’abord »",
+      "showTimer": "Afficher le chronomètre",
+      "highlightUnits": "Surligner ligne, colonne et bloc",
+      "highlightSame": "Surligner les chiffres identiques",
+      "highlightNotes": "Surligner les notes du chiffre choisi",
+      "hideCompleted": "Griser les chiffres terminés",
+      "sound": "Sons",
+      "haptics": "Vibrations",
+      "reduceMotion": "Réduire les animations"
+    },
+    "desc": {
+      "mistakeLimit": "La partie s’arrête à la troisième erreur (s’applique aux nouvelles parties)",
+      "autoRemoveNotes": "Poser un chiffre efface ce chiffre des notes voisines",
+      "digitFirst": "Choisis un chiffre, puis touche les cases pour le poser",
+      "hideCompleted": "Sur le pavé, quand les 9 sont placés",
+      "sound": "Petits sons musicaux générés en direct",
+      "haptics": "Sur les appareils compatibles"
+    },
+    "about": "Sudoku · v{version} · fonctionne hors ligne · tes données restent sur cet appareil.",
+    "reset": "Réinitialiser les statistiques"
+  },
+  "hint": {
+    "warning": "Attention",
+    "eraseCell": "Effacer la case",
+    "clearNotes": "Effacer ces notes",
+    "keyCell": "Case clé",
+    "reveal": "Révéler {cell}",
+    "next": "Cette déduction permet ensuite de placer le <strong>{d}</strong> en <strong>{cell}</strong>.",
+    "applyNotes": "Appliquer aux notes",
+    "place": "Placer le {d} en {cell}",
+    "wrongValue": "La case {cell} contient un chiffre erroné. Efface-le avant de continuer.",
+    "wrongNotes": "Les notes de {cell} excluent le bon chiffre. Vérifie tes déductions dans cette case.",
+    "stuck": "Aucune technique classique ne débloque la grille à ce stade. Je peux révéler la case {cell}."
+  },
+  "editor": {
+    "aria": "Éditeur de grille",
+    "title": "Éditeur",
+    "sub": "Saisis les chiffres de départ",
+    "board": "Grille à saisir",
+    "clues": {
+      "zero": "0 indice",
+      "one": "{count} indice",
+      "other": "{count} indices"
+    },
+    "conflict": "Conflit : un même chiffre apparaît deux fois dans une unité.",
+    "helpFill": "Saisis tous les chiffres de départ, puis « Valider ».",
+    "helpStart": "Touche une case puis un chiffre, ou colle une grille.",
+    "clear": "Tout effacer",
+    "eraseCell": "Effacer la case",
+    "validate": "Valider",
+    "showSolution": "Voir la solution",
+    "hideSolution": "Masquer la solution",
+    "play": "Jouer cette grille",
+    "fixConflict": "Conflit : corrige les chiffres en rouge.",
+    "tooFew": {
+      "one": "Seulement {count} indice : il en faut au moins 17 pour qu’une grille ait une solution unique.",
+      "other": "Seulement {count} indices : il en faut au moins 17 pour qu’une grille ait une solution unique."
+    },
+    "noSolution": "Aucune solution.",
+    "noSolutionText": "Vérifie la saisie : une erreur de recopie est probable.",
+    "multiple": "Plusieurs solutions.",
+    "multipleText": "Un vrai Sudoku n’en a qu’une : il manque des indices.",
+    "valid": "Grille valide, solution unique.",
+    "validLevel": "Niveau estimé : {level}{extra}.",
+    "validLevelTechs": "Niveau estimé : {level} · {techs}{extra}.",
+    "veryAdvanced": " · demande des techniques très avancées"
+  },
+  "paste": {
+    "title": "Coller une grille",
+    "help": "81 caractères, ligne par ligne : chiffres 1 à 9, et 0 ou point pour les cases vides. Espaces et retours à la ligne acceptés.",
+    "fromClipboard": "Depuis le presse-papiers",
+    "load": "Charger"
+  },
+  "loading": {
+    "generating": "Génération d’une grille unique…"
+  },
+  "cell": {
+    "name": "L{r}C{c}"
+  },
+  "unit": {
+    "row": "la ligne {n}",
+    "col": "la colonne {n}",
+    "box": "le bloc {n}",
+    "rows": "lignes",
+    "cols": "colonnes",
+    "rowsOne": "ligne",
+    "colsOne": "colonne"
+  },
+  "color": {
+    "blue": "bleue",
+    "orange": "orange"
+  },
+  "learn": {
+    "title": "Apprentissage",
+    "undo": "Annuler le dernier coup",
+    "modeLabel": "Mode d’apprentissage",
+    "show": "Montre-moi",
+    "find": "Je cherche",
+    "introShow": "Touche une technique en couleur pour voir où elle se trouve dans ta grille et ce qu’elle permet.",
+    "introFind": "Choisis une technique présente dans ta grille, puis trouve son motif toi-même.",
+    "introNone": "Aucune technique ne s’applique à la grille actuelle.",
+    "levels": {
+      "1": "Débutant",
+      "2": "Intermédiaire",
+      "3": "Avancé",
+      "4": "Expert"
+    },
+    "count": {
+      "one": "{count} technique applicable",
+      "other": "{count} techniques applicables"
+    },
+    "none": "Aucune technique trouvée",
+    "mastery": "Maîtrise {n} sur 3",
+    "ficheOf": "Fiche : {name}",
+    "fiche": "Fiche de cours",
+    "back": "Retour à la liste",
+    "stepPattern": "Motif",
+    "stepWhy": "Raisonnement",
+    "stepResult": "Conséquence",
+    "legendPattern": "motif",
+    "legendTarget": "cible / 2e couleur",
+    "legendStrong": "lien fort",
+    "legendWeak": "lien faible",
+    "legendPlace": "chiffre à placer",
+    "legendElim": "candidats éliminés",
+    "occurrence": "Occurrence {i}/{n}",
+    "apply": "Appliquer",
+    "findTitle": "Trouve : {name}",
+    "findHelp": {
+      "one": "Touche les cases qui forment le motif ({count} sélectionnée), puis vérifie.",
+      "other": "Touche les cases qui forment le motif ({count} sélectionnées), puis vérifie."
+    },
+    "hint1": "Indice",
+    "hint2": "Autre indice",
+    "hint3": "Montre-moi",
+    "check": "Vérifier",
+    "fiche_idea": "Principe",
+    "fiche_spot": "Comment le repérer",
+    "fiche_why": "Pourquoi ça marche",
+    "fiche_tip": "Astuce",
+    "masteryStats": "Vue {seen} fois · appliquée {applied} · trouvée seul {found} fois.",
+    "seeInGrid": "Voir dans ma grille ({n})",
+    "exercise": "Exercice ciblé",
+    "findHint1": "Regarde la zone surlignée en jaune.",
+    "findHint2": "Une des cases du motif est encadrée.",
+    "findPartial": {
+      "one": "Pas tout à fait : {count} case sur {total} fait partie d’un motif (il en compte {size}).",
+      "other": "Pas tout à fait : {count} cases sur {total} font partie d’un motif (il en compte {size})."
+    },
+    "findPartialLoose": {
+      "one": "Pas tout à fait : {count} case sur {total} fait partie d’un motif.",
+      "other": "Pas tout à fait : {count} cases sur {total} font partie d’un motif."
+    },
+    "findWrong": "Aucune de ces cases ne fait partie du motif. Relis le principe ou demande un indice.",
+    "preparing": "Préparation d’un exercice : {name}…",
+    "conseqPlace": "On place le {d} en {cell}.",
+    "conseqElim": "On peut retirer {parts}.",
+    "conseqPart": "le {d} de {cells}"
+  },
+  "tech": {
+    "fullHouse": {
+      "name": "Dernière case libre",
+      "alt": "Full House",
+      "pattern": "{U} n’a plus qu’une case vide : {cell}.",
+      "why": "Il ne reste qu’une case libre dans {u}, et un seul chiffre y manque : le {d}."
+    },
+    "hiddenSingle": {
+      "name": "Singleton caché",
+      "alt": "Hidden Single",
+      "pattern": "Dans {u}, une seule case peut recevoir le {d}.",
+      "why": "Regarde les {d} déjà placés : ils « voient » toutes les cases vides de {u} sauf {cell}. Comme chaque unité doit contenir un {d}, il va forcément en {cell}."
+    },
+    "nakedSingle": {
+      "name": "Singleton nu",
+      "alt": "Naked Single",
+      "pattern": "{cell} n’a plus qu’un seul candidat.",
+      "why": "Les huit autres chiffres sont déjà présents dans la ligne, la colonne ou le bloc de {cell}. Il ne reste que le {d}."
+    },
+    "pointing": {
+      "name": "Pointage",
+      "alt": "Pointing Pair/Triple",
+      "pattern": "Dans le bloc {b}, les {d} possibles sont tous alignés sur {line}.",
+      "why": "Le bloc {b} doit contenir un {d}, et il ne peut être qu’en {cells}, toutes sur {line}. Le {d} de {line} sera donc dans le bloc {b} : aucune autre case de {line} ne peut l’avoir."
+    },
+    "claiming": {
+      "name": "Réduction ligne/bloc",
+      "alt": "Box/Line Reduction",
+      "pattern": "Dans {u}, les {d} possibles sont tous dans le bloc {b}.",
+      "why": "{U} doit contenir un {d}, forcément dans {cells}, qui sont dans le bloc {b}. Ce {d} sera donc celui du bloc : les autres cases du bloc ne peuvent pas l’avoir."
+    },
+    "nakedPair": {
+      "name": "Paire nue",
+      "alt": "Naked Pair",
+      "pattern": "Deux cases de {u} ({cells}) ne contiennent que les mêmes deux candidats : {digits}.",
+      "why": "Ces deux cases devront se partager les chiffres {digits}, un chacune. Ces chiffres sont donc « réservés » : aucune autre case de {u} ne peut les recevoir."
+    },
+    "hiddenPair": {
+      "name": "Paire cachée",
+      "alt": "Hidden Pair",
+      "pattern": "Dans {u}, les chiffres {digits} n’ont de place que dans deux cases : {cells}.",
+      "why": "{U} doit contenir {digits}, et ils ne peuvent aller que dans ces deux cases. Elles seront donc entièrement occupées par ces chiffres : leurs autres candidats sont faux."
+    },
+    "nakedTriple": {
+      "name": "Triplet nu",
+      "alt": "Naked Triple",
+      "pattern": "Trois cases de {u} ({cells}) ne contiennent, à elles trois, que les candidats {digits}.",
+      "why": "Ces trois cases devront se partager les chiffres {digits}, un chacune. Ces chiffres sont donc « réservés » : aucune autre case de {u} ne peut les recevoir."
+    },
+    "hiddenTriple": {
+      "name": "Triplet caché",
+      "alt": "Hidden Triple",
+      "pattern": "Dans {u}, les chiffres {digits} n’ont de place que dans trois cases : {cells}.",
+      "why": "{U} doit contenir {digits}, et ils ne peuvent aller que dans ces trois cases. Elles seront donc entièrement occupées par ces chiffres : leurs autres candidats sont faux."
+    },
+    "nakedQuad": {
+      "name": "Quadruplet nu",
+      "alt": "Naked Quad",
+      "pattern": "Quatre cases de {u} ({cells}) ne contiennent, à elles quatre, que les candidats {digits}.",
+      "why": "Ces quatre cases devront se partager les chiffres {digits}, un chacune. Ces chiffres sont donc « réservés » : aucune autre case de {u} ne peut les recevoir."
+    },
+    "hiddenQuad": {
+      "name": "Quadruplet caché",
+      "alt": "Hidden Quad",
+      "pattern": "Dans {u}, les chiffres {digits} n’ont de place que dans quatre cases : {cells}.",
+      "why": "{U} doit contenir {digits}, et ils ne peuvent aller que dans ces quatre cases. Elles seront donc entièrement occupées par ces chiffres : leurs autres candidats sont faux."
+    },
+    "xWing": {
+      "name": "X-Wing",
+      "alt": ""
+    },
+    "swordfish": {
+      "name": "Swordfish",
+      "alt": "Espadon"
+    },
+    "jellyfish": {
+      "name": "Jellyfish",
+      "alt": "Méduse"
+    },
+    "fish": {
+      "pattern": "{name} sur le {d} : dans les {base} {bl}, le {d} n’est possible que dans les {cover} {cl}.",
+      "why": "Chacune des {base} {bl} doit avoir son {d}, et ces {k} {d} tombent forcément dans les {cover} {cl}, un par {one}. Ces {cover} ont donc déjà leur {d} fourni par le motif : on retire le {d} de leurs autres cases."
+    },
+    "skyscraper": {
+      "name": "Gratte-ciel",
+      "alt": "Skyscraper",
+      "pattern": "Gratte-ciel sur le {d} : deux {kind} n’ont que deux {d} possibles, et leurs « pieds » {a} et {b} partagent la même {other}.",
+      "why": "{a} et {b} sont dans la même {other} : au plus l’un des deux est un {d}. Si {a} n’est pas un {d}, alors {ta} l’est ; si {b} n’est pas un {d}, alors {tb} l’est. Donc au moins un des deux « sommets » {ta} ou {tb} est un {d}, et toute case qui voit les deux ne peut pas en être un."
+    },
+    "twoStringKite": {
+      "name": "Cerf-volant",
+      "alt": "2-String Kite",
+      "pattern": "Cerf-volant sur le {d} : la ligne {r} et la colonne {c} n’ont chacune que deux {d} possibles, reliés dans le bloc {box}.",
+      "why": "{B} et {C} sont dans le même bloc : au plus un des deux est un {d}. Si {B} n’en est pas un, {A} en est un (ligne {r}) ; si {C} n’en est pas un, {D} en est un (colonne {c}). Donc {A} ou {D} est un {d}, et la case qui voit les deux ne peut pas l’être."
+    },
+    "xyWing": {
+      "name": "XY-Wing",
+      "alt": "Y-Wing",
+      "pattern": "Pivot {p} {{a},{b}} relié à deux ailes : {w1} {{a},{c}} et {w2} {{b},{c}}.",
+      "why": "Si le pivot vaut {a}, l’aile {w1} (qui le voit) vaut {c}. S’il vaut {b}, c’est {w2} qui vaut {c}. Dans les deux cas une aile est un {c} : une case qui voit les deux ailes ne peut pas être un {c}."
+    },
+    "xyzWing": {
+      "name": "XYZ-Wing",
+      "alt": "",
+      "pattern": "Pivot {p} {{pm}} avec les ailes {w1} {{m1}} et {w2} {{m2}}.",
+      "why": "Quel que soit le chiffre du pivot, l’une des trois cases contiendra le {z} (si le pivot n’est pas {z}, il force une aile à l’être). Une case qui voit les trois à la fois ne peut donc pas être un {z}."
+    },
+    "wWing": {
+      "name": "W-Wing",
+      "alt": "",
+      "pattern": "Deux cases identiques {{a},{b}} ({X} et {Y}) reliées par un lien fort sur le {x} dans {u}.",
+      "why": "Supposons que ni {X} ni {Y} ne soit un {e} : les deux seraient des {x}. Alors {p} (qui voit {X}) ne serait pas un {x}, donc {q} le serait (seules places du {x} dans {u}), ce qui contredit {Y} = {x}. Donc l’une des deux cases est un {e} : les cases qui voient les deux perdent le {e}."
+    },
+    "uniqueRectangle": {
+      "name": "Rectangle unique",
+      "alt": "Unique Rectangle",
+      "pattern": "Quatre cases en rectangle sur deux blocs ; trois d’entre elles n’ont que {{a},{b}}, la quatrième ({roof}) a d’autres candidats.",
+      "why": "Si {roof} valait {a} ou {b}, les quatre cases formeraient un rectangle « {a}/{b} » interchangeable : on pourrait échanger les {a} et les {b} et obtenir deux solutions. Un vrai Sudoku n’en a qu’une, donc {roof} n’est ni {a} ni {b}."
+    },
+    "simpleColoring": {
+      "name": "Coloriage simple",
+      "alt": "Simple Coloring",
+      "pattern": "Chaîne de paires conjuguées sur le {d}, coloriée en alternance bleu/orange.",
+      "whyWrap": "Le long de la chaîne, les {d} alternent : soit toutes les cases bleues sont des {d}, soit toutes les orange. Or {c1} et {c2}, toutes deux de couleur {color}, se voient : elles ne peuvent pas être toutes deux des {d}. La couleur {color} est donc fausse partout.",
+      "whyTrap": "Dans chaque paire conjuguée, exactement une case est un {d} : soit toutes les cases bleues sont des {d}, soit toutes les orange. Une case qui voit à la fois une case bleue et une case orange verra donc un {d} dans tous les cas : elle ne peut pas en être un."
+    },
+    "xChain": {
+      "name": "Chaîne X",
+      "alt": "X-Chain",
+      "pattern": "Chaîne X sur le {d} de {s} à {e} : liens forts et faibles en alternance.",
+      "why": "Un lien fort (seules deux places pour le {d} dans une unité) dit « si l’une n’est pas un {d}, l’autre l’est ». En suivant la chaîne depuis {s} : si ce n’est pas un {d}, la case suivante l’est, la suivante ne l’est pas… jusqu’à {e}, qui l’est. Donc {s} ou {e} est un {d} : les cases qui voient les deux extrémités perdent le {d}."
+    }
+  },
+  "lessons": {
+    "fullHouse": {
+      "idea": "Une ligne, une colonne ou un bloc n’a plus qu’une seule case vide.",
+      "spot": "Cherche une unité avec 8 chiffres déjà posés.",
+      "why": "Chaque unité contient les chiffres 1 à 9 une seule fois : le chiffre manquant va dans la case libre.",
+      "tip": "C’est la première chose à regarder après chaque coup : un chiffre en entraîne souvent un autre."
+    },
+    "hiddenSingle": {
+      "idea": "Dans une unité, un chiffre n’a plus qu’une seule place possible, même si cette case a d’autres candidats.",
+      "spot": "Choisis un chiffre (ex. 7) et un bloc sans 7. Barre mentalement les lignes et colonnes qui contiennent déjà un 7 : s’il ne reste qu’une case, c’est la bonne.",
+      "why": "L’unité doit contenir ce chiffre et toutes les autres cases le « voient » déjà ailleurs.",
+      "tip": "Le surlignage des chiffres identiques (touche un chiffre posé) rend cette recherche immédiate."
+    },
+    "nakedSingle": {
+      "idea": "Une case n’a plus qu’un seul candidat possible.",
+      "spot": "Pour une case, regarde sa ligne, sa colonne et son bloc : si 8 chiffres différents y sont, le 9e est le bon.",
+      "why": "Tous les autres chiffres créeraient un doublon.",
+      "tip": "Avec les notes rapides, ce sont les cases qui ne montrent qu’une seule note."
+    },
+    "pointing": {
+      "idea": "Dans un bloc, toutes les places possibles d’un chiffre sont sur une même ligne (ou colonne). Ce chiffre « pointe » hors du bloc.",
+      "spot": "Pour un chiffre dans un bloc, regarde si ses candidats tiennent sur une seule ligne ou colonne.",
+      "why": "Le chiffre du bloc sera sur cette ligne ; la ligne ne peut pas avoir un second exemplaire ailleurs.",
+      "tip": "En anglais : Pointing Pair ou Pointing Triple. C’est l’élimination la plus fréquente après les singletons."
+    },
+    "claiming": {
+      "idea": "L’inverse du pointage : dans une ligne (ou colonne), toutes les places d’un chiffre sont dans un même bloc.",
+      "spot": "Pour un chiffre dans une ligne, vérifie si ses candidats tombent tous dans le même bloc.",
+      "why": "Ce bloc recevra le chiffre de la ligne ; ses autres cases ne peuvent donc pas l’avoir.",
+      "tip": "Aussi appelé Box/Line Reduction ou « revendication »."
+    },
+    "nakedPair": {
+      "idea": "Deux cases d’une même unité ont exactement les deux mêmes candidats, par exemple {3,8}.",
+      "spot": "Repère deux cases avec deux notes identiques dans la même ligne, colonne ou bloc.",
+      "why": "L’une sera 3, l’autre 8. Aucune autre case de l’unité ne peut donc contenir 3 ou 8 : on les retire partout ailleurs dans l’unité.",
+      "tip": "C’est la règle « deux fois les mêmes chiffres dans deux cases » : on parle de paire NUE. La paire CACHÉE est son miroir."
+    },
+    "hiddenPair": {
+      "idea": "Dans une unité, deux chiffres n’ont que les deux mêmes cases possibles, cachés parmi d’autres candidats.",
+      "spot": "Pour chaque chiffre, compte ses places dans l’unité. Si deux chiffres n’ont que les deux mêmes cases, c’est une paire cachée.",
+      "why": "Ces deux cases seront occupées par ces deux chiffres : leurs autres candidats sont faux et on les retire (des deux cases seulement).",
+      "tip": "Différence avec la paire nue : la paire nue nettoie le RESTE de l’unité, la paire cachée nettoie les DEUX cases elles-mêmes."
+    },
+    "nakedTriple": {
+      "idea": "Trois cases d’une unité dont les candidats, réunis, ne forment que trois chiffres. Chaque case n’a pas besoin des trois.",
+      "spot": "Exemple : {2,5}, {5,9}, {2,9} dans une même ligne.",
+      "why": "Ces trois cases se partagent ces trois chiffres : on les retire du reste de l’unité.",
+      "tip": "Plus difficile à voir que la paire, car aucune case ne montre forcément les trois chiffres."
+    },
+    "hiddenTriple": {
+      "idea": "Trois chiffres qui n’ont de place que dans les trois mêmes cases d’une unité.",
+      "spot": "Compte les places de chaque chiffre manquant de l’unité ; cherche trois chiffres limités aux mêmes trois cases.",
+      "why": "Ces trois cases leur sont réservées : tous leurs autres candidats disparaissent.",
+      "tip": "Assez rare et difficile à voir à l’œil nu : l’outil Apprentissage le trouve pour toi."
+    },
+    "xWing": {
+      "idea": "Un chiffre n’a que deux places dans deux lignes, et ces places sont dans les deux mêmes colonnes (un rectangle).",
+      "spot": "Pour un chiffre, cherche deux lignes où il n’apparaît que deux fois, alignées aux quatre coins d’un rectangle.",
+      "why": "Les deux lignes mettront leur chiffre sur des coins opposés : les deux colonnes ont donc déjà leur exemplaire. On retire le chiffre du reste de ces colonnes.",
+      "tip": "Fonctionne aussi en tournant de 90° (colonnes → lignes)."
+    },
+    "skyscraper": {
+      "idea": "Deux lignes avec seulement deux places pour un chiffre ; d’un côté elles sont alignées (le pied), de l’autre non (les sommets).",
+      "spot": "Comme un X-Wing « cassé » : un côté du rectangle est décalé.",
+      "why": "Les deux pieds ne peuvent pas être tous deux le chiffre, donc au moins un sommet l’est. Toute case qui voit les deux sommets perd ce chiffre.",
+      "tip": "Fait partie des « motifs à un chiffre » avec le cerf-volant."
+    },
+    "twoStringKite": {
+      "idea": "Une ligne et une colonne n’ont chacune que deux places pour un chiffre, et une extrémité de chacune se trouve dans le même bloc.",
+      "spot": "Les deux « ficelles » (ligne et colonne) se rejoignent dans un bloc ; leurs autres bouts forment la queue du cerf-volant.",
+      "why": "Les deux bouts dans le bloc ne peuvent pas être tous deux le chiffre, donc l’un des deux autres bouts l’est. La case qui voit ces deux bouts perd le chiffre.",
+      "tip": "Très élégant une fois qu’on l’a vu une fois."
+    },
+    "xyWing": {
+      "idea": "Trois cases à deux candidats : un pivot {A,B} qui voit deux ailes {A,C} et {B,C}.",
+      "spot": "Cherche une case {A,B}, puis deux cases qu’elle voit, chacune partageant un chiffre avec elle et un troisième chiffre C en commun.",
+      "why": "Quel que soit le pivot, une aile vaut C. Les cases qui voient les deux ailes ne peuvent pas être C.",
+      "tip": "Aussi appelé Y-Wing."
+    },
+    "nakedQuad": {
+      "idea": "Quatre cases d’une unité dont les candidats réunis ne forment que quatre chiffres.",
+      "spot": "Même principe que la paire et le triplet nus, avec quatre cases.",
+      "why": "Les quatre chiffres sont réservés à ces quatre cases : on les retire du reste de l’unité.",
+      "tip": "Rare. Quand une unité a beaucoup de cases vides, pense au quadruplet caché complémentaire."
+    },
+    "hiddenQuad": {
+      "idea": "Quatre chiffres limités aux quatre mêmes cases d’une unité.",
+      "spot": "Très difficile à voir à l’œil : on s’aide du décompte des places de chaque chiffre.",
+      "why": "Ces cases sont réservées à ces quatre chiffres : leurs autres candidats tombent.",
+      "tip": "Un quadruplet caché correspond souvent à un sous-ensemble nu dans les cases restantes."
+    },
+    "swordfish": {
+      "idea": "Un X-Wing à trois lignes : dans trois lignes, un chiffre n’est possible que dans trois colonnes.",
+      "spot": "Pour un chiffre, cherche trois lignes avec 2 ou 3 places chacune, toutes dans les trois mêmes colonnes.",
+      "why": "Les trois lignes placeront leur chiffre dans ces trois colonnes, une par colonne : les colonnes perdent le chiffre partout ailleurs.",
+      "tip": "Espadon en français. Il existe aussi en version colonnes."
+    },
+    "wWing": {
+      "idea": "Deux cases identiques {A,B} qui ne se voient pas, reliées par un lien fort sur A (une unité où A n’a que deux places, chacune voyant une des cases).",
+      "spot": "Repère deux cases bivaleurs identiques éloignées, puis un chiffre en paire conjuguée qui « fait le pont ».",
+      "why": "Les deux cases ne peuvent pas valoir A toutes les deux (le pont l’interdit), donc l’une vaut B. On retire B des cases qui voient les deux.",
+      "tip": "Plus rare que le XY-Wing mais redoutable."
+    },
+    "uniqueRectangle": {
+      "idea": "Quatre cases en rectangle sur deux blocs, où trois cases n’ont que {A,B} et la quatrième a {A,B} plus d’autres.",
+      "spot": "Cherche trois coins identiques à deux candidats.",
+      "why": "Si le 4e coin était A ou B, on pourrait échanger A et B : la grille aurait deux solutions. Un vrai Sudoku n’en a qu’une, donc on retire A et B du 4e coin.",
+      "tip": "Valable seulement pour une grille à solution unique (c’est garanti ici)."
+    },
+    "xyzWing": {
+      "idea": "Comme un XY-Wing, mais le pivot a trois candidats {A,B,C} et les ailes {A,C} et {B,C}.",
+      "spot": "Les ailes sont vues par le pivot ; le chiffre commun C est la cible.",
+      "why": "Une des trois cases sera C. Seules les cases qui voient les trois (en pratique dans le bloc du pivot) perdent C.",
+      "tip": "La zone d’élimination est plus petite qu’au XY-Wing."
+    },
+    "simpleColoring": {
+      "idea": "On relie les paires conjuguées d’un chiffre (unités où il n’a que deux places) et on colore en alternance.",
+      "spot": "Choisis un chiffre et suis les chaînes de paires conjuguées en alternant deux couleurs.",
+      "why": "Une couleur entière est vraie, l’autre fausse. Si deux cases de même couleur se voient, cette couleur est fausse. Une case qui voit les deux couleurs perd le chiffre.",
+      "tip": "Prends un crayon de couleur sur papier : c’est la technique qui rend les grilles « impossibles » abordables."
+    },
+    "jellyfish": {
+      "idea": "Le grand frère du Swordfish : quatre lignes où un chiffre n’est possible que dans quatre colonnes.",
+      "spot": "Rarement visible à l’œil nu ; repère des chiffres très contraints.",
+      "why": "Les quatre lignes remplissent les quatre colonnes : le chiffre disparaît du reste de ces colonnes.",
+      "tip": "Méduse en français."
+    },
+    "xChain": {
+      "idea": "Une chaîne sur un seul chiffre, qui alterne liens forts (deux seules places dans une unité) et liens faibles (deux cases qui se voient).",
+      "spot": "Pars d’une paire conjuguée et saute de lien fort en lien faible ; la chaîne doit commencer et finir par un lien fort.",
+      "why": "L’une des deux extrémités vaut forcément le chiffre : les cases qui voient les deux bouts le perdent.",
+      "tip": "Le Gratte-ciel et le Cerf-volant sont des chaînes X de trois liens."
+    }
+  },
+  "board": {
+    "value": "Ligne {r}, colonne {c} : {d}",
+    "given": "Ligne {r}, colonne {c} : {d} (donné)",
+    "wrong": "Ligne {r}, colonne {c} : {d}, erreur",
+    "notes": "Ligne {r}, colonne {c} : vide, notes {notes}",
+    "empty": "Ligne {r}, colonne {c} : vide"
+  }
+}

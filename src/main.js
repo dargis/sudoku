@@ -1,8 +1,8 @@
 // Sudoku : contrôleur principal de l'interface.
-import { PEERS, UNITS, rowOf, colOf, bit, parseGrid, gridToString, findConflicts, cellName } from './engine/core.js';
+import { PEERS, UNITS, rowOf, colOf, bit, parseGrid, gridToString, findConflicts } from './engine/core.js';
 import { solve } from './engine/solver.js';
-import { TECHNIQUES, TECHNIQUE_KEYS, findAll, consequenceText } from './engine/logic.js';
-import { LESSONS, LEVEL_NAMES } from './learn/lessons.js';
+import { TECHNIQUES, TECHNIQUE_KEYS, findAll, consequence } from './engine/logic.js';
+import { t, tm, initI18n, setLanguage, getLanguage, getLanguages, onLanguageChange, fmtDate, has } from './i18n.js';
 import { generate, generateExercise, LEVELS, LEVEL_KEYS, dailySeed, dailyLevel, classify } from './engine/generator.js';
 import { Game, DEFAULT_MAX_MISTAKES } from './game/game.js';
 import { createBoard, renderBoard, animateCells } from './ui/board.js';
@@ -65,6 +65,14 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
+/** Titre lisible d'une partie (accueil, en-tête). */
+function gameTitle(g) {
+  if (g.mode === 'daily') return t('game.titleDaily', { level: t(`level.${g.level}`) });
+  if (g.mode === 'custom') return t('game.custom');
+  if (g.mode === 'exercise') return t('game.exercise');
+  return t(`level.${g.level}`);
+}
+
 // ---------------------------------------------------------------- Écrans
 function show(screen) {
   S.screen = screen;
@@ -82,7 +90,7 @@ function buildLevels() {
   wrap.innerHTML = LEVEL_KEYS.map((k) => `
     <button class="level" role="radio" data-level="${k}" aria-checked="${k === S.level}">
       <span class="level-dots" aria-hidden="true">${[0, 1, 2, 3, 4].map((n) => `<i class="${n <= LEVEL_KEYS.indexOf(k) ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="level-name">${LEVELS[k].label}</span>
+      <span class="level-name">${t(`level.${k}`)}</span>
       <span class="level-best" data-best="${k}"></span>
     </button>`).join('');
   wrap.addEventListener('click', (e) => {
@@ -102,30 +110,31 @@ function renderHome() {
     const k = b.dataset.level;
     b.setAttribute('aria-checked', k === S.level);
     const st = stats.levels[k];
-    b.querySelector('.level-best').textContent = st?.best != null ? `Record ${fmtTime(st.best)}` : st?.played ? `${st.won}/${st.played} gagnées` : 'Jamais jouée';
+    b.querySelector('.level-name').textContent = t(`level.${k}`);
+    b.querySelector('.level-best').textContent = st?.best != null ? t('home.best', { time: fmtTime(st.best) }) : st?.played ? t('home.wonOf', { won: st.won, played: st.played }) : t('home.neverPlayed');
   }
   const saved = store.load('game');
   const card = $('#continue-card');
   if (saved && saved.status === 'playing') {
     const g = Game.fromJSON(saved);
     card.hidden = false;
-    $('#continue-title').textContent = g.mode === 'daily' ? `Défi du jour · ${LEVELS[g.level].label}` : g.mode === 'custom' ? 'Grille personnalisée' : LEVELS[g.level].label;
-    $('#continue-meta').textContent = `${fmtTime(g.elapsed)} · ${Math.round(g.progress() * 100)} % · ${g.mistakes} erreur${g.mistakes > 1 ? 's' : ''}`;
+    $('#continue-title').textContent = gameTitle(g);
+    $('#continue-meta').textContent = t('home.continueMeta', { time: fmtTime(g.elapsed), pct: Math.round(g.progress() * 100), count: g.mistakes });
     $('#continue-progress').style.width = `${Math.round(g.progress() * 100)}%`;
   } else card.hidden = true;
 
   const now = new Date();
   const key = store.dateKey(now);
   $('#daily-day').textContent = now.getDate();
-  $('#daily-month').textContent = now.toLocaleDateString('fr-CA', { month: 'short' });
-  $('#daily-date').textContent = now.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#daily-level').textContent = LEVELS[dailyLevel(now)].label;
+  $('#daily-month').textContent = fmtDate(now, { month: 'short' });
+  $('#daily-date').textContent = fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#daily-level').textContent = t(`level.${dailyLevel(now)}`);
   const done = stats.daily[key];
   $('#daily-card').classList.toggle('done', !!done);
   $('#daily-meta').textContent = done
-    ? `Réussi en ${fmtTime(done.time)} · série de ${stats.dailyStreak} jour${stats.dailyStreak > 1 ? 's' : ''}`
-    : stats.dailyStreak ? `Série en cours : ${stats.dailyStreak} jour${stats.dailyStreak > 1 ? 's' : ''}` : "Même grille pour tout le monde aujourd'hui";
-  $('#daily-btn').textContent = done ? 'Rejouer' : 'Jouer';
+    ? t('daily.done', { time: fmtTime(done.time), count: stats.dailyStreak })
+    : stats.dailyStreak ? t('daily.streak', { count: stats.dailyStreak }) : t('daily.same');
+  $('#daily-btn').textContent = done ? t('daily.replay') : t('daily.play');
 }
 
 // ---------------------------------------------------------------- Génération
@@ -239,9 +248,10 @@ function currentDigit() {
 function renderGame() {
   const g = S.game;
   if (!g) return;
-  const lvl = LEVELS[g.level]?.label || '';
-  $('#game-level').textContent = g.mode === 'custom' ? 'Grille personnalisée' : g.mode === 'exercise' ? 'Exercice' : lvl;
-  $('#game-sub').textContent = g.mode === 'daily' ? `Défi du jour · ${lvl}` : g.mode === 'custom' ? `Niveau estimé : ${lvl}` : g.mode === 'exercise' ? `Technique : ${TECHNIQUES[g.label]?.name || ''}` : 'Partie classique';
+  const lvl = t(`level.${g.level}`);
+  $('#game-level').textContent = g.mode === 'daily' ? lvl : gameTitle(g);
+  $('#game-sub').textContent = g.mode === 'daily' ? t('game.subDaily') : g.mode === 'custom' ? t('game.subCustom', { level: lvl })
+    : g.mode === 'exercise' ? t('game.subExercise', { name: t(`tech.${g.label}.name`) }) : t('game.subClassic');
   renderLearnStrip();
   renderBoard(gameCells, {
     values: g.values, isGiven: (i) => g.isGiven(i), isWrong: (i) => g.isWrong(i),
@@ -252,7 +262,7 @@ function renderGame() {
   // Erreurs.
   const mw = $('#mistakes');
   if (g.maxMistakes > 0) {
-    mw.innerHTML = [...Array(g.maxMistakes)].map((_, n) => `<i class="${n < g.mistakes ? 'on' : ''}"></i>`).join('') + `<span class="sr-only">${g.mistakes} sur ${g.maxMistakes}</span>`;
+    mw.innerHTML = [...Array(g.maxMistakes)].map((_, n) => `<i class="${n < g.mistakes ? 'on' : ''}"></i>`).join('') + `<span class="sr-only">${t('game.mistakesOf', { n: g.mistakes, max: g.maxMistakes })}</span>`;
   } else mw.innerHTML = `<span class="stat-value">${g.mistakes}</span>`;
   $('#mistakes-wrap').classList.toggle('danger', g.maxMistakes > 0 && g.mistakes === g.maxMistakes - 1);
   $('#hints-used').textContent = g.hintsUsed;
@@ -263,7 +273,7 @@ function renderGame() {
   // Pause.
   $('#pause-overlay').hidden = !S.paused;
   $('#board').classList.toggle('paused', S.paused);
-  $('#pause-meta').textContent = `${LEVELS[g.level].label} · ${fmtTime(g.elapsed)} · ${Math.round(g.progress() * 100)} %`;
+  $('#pause-meta').textContent = t('game.pauseMeta', { level: lvl, time: fmtTime(g.elapsed), pct: Math.round(g.progress() * 100) });
   // Modes.
   for (const b of $$('.mode')) b.setAttribute('aria-checked', b.dataset.mode === S.mode);
   app.dataset.mode = S.mode;
@@ -277,7 +287,7 @@ function renderGame() {
     b.querySelector('.num-count').textContent = rem;
     b.classList.toggle('done', rem === 0 && S.settings.hideCompleted);
     b.classList.toggle('locked', S.locked === d);
-    b.setAttribute('aria-label', `${d}, reste ${rem}`);
+    b.setAttribute('aria-label', t('game.numLabel', { d, count: rem }));
   }
 }
 
@@ -300,7 +310,7 @@ function onDigit(d, mode = S.mode) {
     renderGame();
     return;
   }
-  if (S.selected < 0) { toast('Choisis d’abord une case'); return; }
+  if (S.selected < 0) { toast(t('toast.pickCell')); return; }
   applyDigit(S.selected, d, mode);
 }
 
@@ -359,7 +369,7 @@ function eraseSelected() {
   clearHint();
   const r = S.game.erase(S.selected);
   if (r.type === 'cleared') { feedback.tap(); persist(); animateCells(gameCells, [S.selected], 'erase'); }
-  else if (S.game.isGiven(S.selected)) toast('Ce chiffre fait partie de la grille de départ');
+  else if (S.game.isGiven(S.selected)) toast(t('toast.given'));
   renderGame();
 }
 
@@ -376,8 +386,8 @@ function fastNotes() {
     renderGame();
     const empty = [...Array(81).keys()].filter((i) => !S.game.values[i]);
     animateCells(gameCells, empty, 'note', { origin: S.selected >= 0 ? S.selected : 40, stagger: 18 });
-    toast(`Notes rapides : ${n} case${n > 1 ? 's' : ''} complétée${n > 1 ? 's' : ''}`);
-  } else toast('Toutes les notes sont déjà à jour');
+    toast(t('toast.fastNotes', { count: n }));
+  } else toast(t('toast.notesUpToDate'));
 }
 
 function setMode(m) {
@@ -441,19 +451,19 @@ function onWin() {
     openSheet(`
       <div class="result result-win">
         <div class="result-badge">${icon('trophy')}</div>
-        <h2 id="sheet-title">Bravo&nbsp;!</h2>
-        <p class="result-sub">${g.mode === 'daily' ? 'Défi du jour réussi' : g.mode === 'custom' ? 'Grille personnalisée résolue' : `Grille ${LEVELS[g.level].label.toLowerCase()} résolue`}${record ? ' · <strong class="record">Nouveau record&nbsp;!</strong>' : ''}</p>
+        <h2 id="sheet-title">${t('win.title')}</h2>
+        <p class="result-sub">${esc(g.mode === 'daily' ? t('win.daily') : g.mode === 'custom' ? t('win.custom') : g.mode === 'exercise' ? t('win.exercise') : t('win.level', { level: t(`level.${g.level}`) }))}${record ? ` · <strong class="record">${t('win.record')}</strong>` : ''}</p>
         <div class="tiles">
-          <div class="tile"><span class="tile-v">${fmtTime(g.elapsed)}</span><span class="tile-l">Temps</span></div>
-          <div class="tile"><span class="tile-v">${g.mistakes}</span><span class="tile-l">Erreur${g.mistakes > 1 ? 's' : ''}</span></div>
-          <div class="tile"><span class="tile-v">${g.hintsUsed}</span><span class="tile-l">Indice${g.hintsUsed > 1 ? 's' : ''}</span></div>
-          <div class="tile"><span class="tile-v">${st.best != null ? fmtTime(st.best) : '–'}</span><span class="tile-l">Record</span></div>
-          <div class="tile"><span class="tile-v">${st.streak}</span><span class="tile-l">Série</span></div>
-          <div class="tile"><span class="tile-v">${st.won}</span><span class="tile-l">Victoires</span></div>
+          <div class="tile"><span class="tile-v">${fmtTime(g.elapsed)}</span><span class="tile-l">${t('stats.time')}</span></div>
+          <div class="tile"><span class="tile-v">${g.mistakes}</span><span class="tile-l">${t('stats.mistakes', { count: g.mistakes })}</span></div>
+          <div class="tile"><span class="tile-v">${g.hintsUsed}</span><span class="tile-l">${t('stats.hints', { count: g.hintsUsed })}</span></div>
+          <div class="tile"><span class="tile-v">${st.best != null ? fmtTime(st.best) : '–'}</span><span class="tile-l">${t('stats.record')}</span></div>
+          <div class="tile"><span class="tile-v">${st.streak}</span><span class="tile-l">${t('stats.streak')}</span></div>
+          <div class="tile"><span class="tile-v">${st.won}</span><span class="tile-l">${t('stats.wins')}</span></div>
         </div>
         <div class="sheet-actions">
-          <button class="btn btn-primary btn-wide" data-sheet="again">${icon('sparkle')} Nouvelle grille ${LEVELS[g.level].label.toLowerCase()}</button>
-          <button class="btn btn-ghost btn-wide" data-sheet="home">${icon('home')} Accueil</button>
+          <button class="btn btn-primary btn-wide" data-sheet="again">${icon('sparkle')} ${t('win.again', { level: t(`level.${g.level}`) })}</button>
+          <button class="btn btn-ghost btn-wide" data-sheet="home">${icon('home')} ${t('common.home')}</button>
         </div>
       </div>`, {
       onAction: (a) => {
@@ -471,17 +481,17 @@ function onLose() {
   openSheet(`
     <div class="result result-lose">
       <div class="result-badge lose">${icon('heart')}</div>
-      <h2 id="sheet-title">Partie terminée</h2>
-      <p class="result-sub">Trois erreurs : la grille est verrouillée. Tu avais résolu ${Math.round(g.progress() * 100)} % en ${fmtTime(g.elapsed)}.</p>
+      <h2 id="sheet-title">${t('lose.title')}</h2>
+      <p class="result-sub">${t('lose.text', { pct: Math.round(g.progress() * 100), time: fmtTime(g.elapsed) })}</p>
       <div class="sheet-actions">
-        <button class="btn btn-primary btn-wide" data-sheet="second">${icon('heart')} Seconde chance (continuer)</button>
-        <button class="btn btn-ghost btn-wide" data-sheet="restart">${icon('restart')} Recommencer cette grille</button>
-        <button class="btn btn-ghost btn-wide" data-sheet="new">${icon('sparkle')} Nouvelle grille</button>
+        <button class="btn btn-primary btn-wide" data-sheet="second">${icon('heart')} ${t('lose.second')}</button>
+        <button class="btn btn-ghost btn-wide" data-sheet="restart">${icon('restart')} ${t('menu.restart')}</button>
+        <button class="btn btn-ghost btn-wide" data-sheet="new">${icon('sparkle')} ${t('lose.new')}</button>
       </div>
     </div>`, {
     dismissable: false,
     onAction: (a) => {
-      if (a === 'second') { g.secondChance(); persist(); closeSheet(); renderGame(); toast('Dernière chance : encore une erreur et c’est fini'); }
+      if (a === 'second') { g.secondChance(); persist(); closeSheet(); renderGame(); toast(t('toast.lastChance')); }
       if (a === 'restart') { store.recordEnd(g, false); g.restart(); persist(); closeSheet(); S.selected = -1; renderGame(); }
       if (a === 'new') { store.recordEnd(g, false); store.remove('game'); newGame(g.level); }
     },
@@ -506,22 +516,21 @@ function showHint() {
   let body = '', actions = '';
   if (h.kind === 'error') {
     S.selected = h.cell;
-    body = `<span class="chip chip-error">Attention</span><p>${esc(h.text)}</p>`;
-    actions = g.isWrong(h.cell) ? `<button class="btn btn-primary" data-sheet="erase">${icon('eraser')} Effacer la case</button>` : `<button class="btn btn-primary" data-sheet="clear-notes">${icon('eraser')} Effacer ces notes</button>`;
+    body = `<span class="chip chip-error">${t('hint.warning')}</span><p>${esc(tm(h.msg))}</p>`;
+    actions = g.isWrong(h.cell) ? `<button class="btn btn-primary" data-sheet="erase">${icon('eraser')} ${t('hint.eraseCell')}</button>` : `<button class="btn btn-primary" data-sheet="clear-notes">${icon('eraser')} ${t('hint.clearNotes')}</button>`;
   } else if (h.kind === 'reveal') {
-    body = `<span class="chip">Case clé</span><p>${esc(h.text)}</p>`;
-    actions = `<button class="btn btn-primary" data-sheet="reveal">${icon('eye')} Révéler ${cellName(h.reveal.cell)}</button>`;
+    body = `<span class="chip">${t('hint.keyCell')}</span><p>${esc(tm(h.msg))}</p>`;
+    actions = `<button class="btn btn-primary" data-sheet="reveal">${icon('eye')} ${t('hint.reveal', { cell: { $c: h.reveal.cell } })}</button>`;
   } else {
     const s = h.step;
-    const lvl = ['', 'Débutant', 'Intermédiaire', 'Avancé', 'Expert'][s.level];
-    body = `<div class="hint-head"><span class="chip">${esc(s.name)}</span><span class="chip chip-soft">${lvl}</span></div><p>${esc(s.text)}</p>`;
-    if (!s.place) body += `<p class="hint-next">Cette déduction permet ensuite de placer le <strong>${h.reveal.digit}</strong> en <strong>${cellName(h.reveal.cell)}</strong>.</p>`;
-    actions = (h.notesAffected ? `<button class="btn btn-ghost" data-sheet="apply">${icon('notes')} Appliquer aux notes</button>` : '') +
-      `<button class="btn btn-primary" data-sheet="reveal">${icon('check')} Placer le ${h.reveal.digit} en ${cellName(h.reveal.cell)}</button>`;
+    body = `<div class="hint-head"><span class="chip">${esc(t(`tech.${s.technique}.name`))}</span><span class="chip chip-soft">${t(`learn.levels.${s.level}`)}</span></div><p>${esc(tm(s.text))}</p>`;
+    if (!s.place) body += `<p class="hint-next">${t('hint.next', { d: h.reveal.digit, cell: { $c: h.reveal.cell } })}</p>`;
+    actions = (h.notesAffected ? `<button class="btn btn-ghost" data-sheet="apply">${icon('notes')} ${t('hint.applyNotes')}</button>` : '') +
+      `<button class="btn btn-primary" data-sheet="reveal">${icon('check')} ${t('hint.place', { d: h.reveal.digit, cell: { $c: h.reveal.cell } })}</button>`;
     h.showReveal = true;
   }
   renderGame();
-  openSheet(`<div class="hint">${body}<div class="sheet-actions row">${actions}<button class="btn btn-ghost" data-sheet="close">Fermer</button></div></div>`, {
+  openSheet(`<div class="hint">${body}<div class="sheet-actions row">${actions}<button class="btn btn-ghost" data-sheet="close">${t('common.close')}</button></div></div>`, {
     kind: 'hint', scrim: false,
     onAction: (a) => {
       const hh = S.hint;
@@ -529,7 +538,7 @@ function showHint() {
       if (a === 'close') { S.hint = null; closeSheet(); renderGame(); return; }
       if (a === 'erase') { S.hint = null; closeSheet(); eraseSelected(); return; }
       if (a === 'clear-notes') { g.record(); g.corner[hh.cell] = 0; g.center[hh.cell] = 0; S.hint = null; closeSheet(); persist(); renderGame(); return; }
-      if (a === 'apply') { g.applyEliminations(hh.step); S.hint = null; closeSheet(); persist(); renderGame(); toast('Notes mises à jour'); return; }
+      if (a === 'apply') { g.applyEliminations(hh.step); S.hint = null; closeSheet(); persist(); renderGame(); toast(t('toast.notesUpdated')); return; }
       if (a === 'reveal') {
         S.hint = null; closeSheet();
         S.selected = hh.reveal.cell;
@@ -555,7 +564,7 @@ function bumpMastery(tech, field) {
 function stars(tech, m = loadMastery()) {
   const f = m[tech]?.found || 0;
   const n = f >= 6 ? 3 : f >= 3 ? 2 : f >= 1 ? 1 : 0;
-  return `<span class="stars" aria-label="Maîtrise ${n} sur 3">${[0, 1, 2].map((k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="stars" aria-label="${t('learn.mastery', { n })}">${[0, 1, 2].map((k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
 /** Met à jour l'analyse si la grille a changé (mise en cache). */
@@ -649,8 +658,8 @@ function renderLearnStrip() {
   if (!L.on || !S.game) return;
   const res = learnData();
   const keys = Object.keys(res);
-  $('#learn-count').textContent = keys.length ? `${keys.length} technique${keys.length > 1 ? 's' : ''} applicable${keys.length > 1 ? 's' : ''}` : 'Aucune technique trouvée';
-  $('#learn-names').textContent = keys.length ? keys.slice(0, 4).map((t) => TECHNIQUES[t].name).join(' · ') + (keys.length > 4 ? ' …' : '') : '';
+  $('#learn-count').textContent = keys.length ? t('learn.count', { count: keys.length }) : t('learn.none');
+  $('#learn-names').textContent = keys.length ? keys.slice(0, 4).map((k) => t(`tech.${k}.name`)).join(' · ') + (keys.length > 4 ? ' …' : '') : '';
   if (sheetOpen() && $('#sheet').dataset.kind === 'learn' && L.view === 'list' && L.listKey !== L.key) renderLearnSheet();
 }
 
@@ -688,17 +697,22 @@ function openLearn(view = L.view, tech = L.tech) {
   renderGame();
 }
 
-function techRow(t, res, m) {
-  const n = res[t]?.length || 0;
+/** Nom secondaire d'une technique (ex. nom anglais en français), vide s'il n'y en a pas. */
+const techAlt = (k) => t(`tech.${k}.alt`);
+function techRow(k, res, m) {
+  const n = res[k]?.length || 0;
+  const alt = techAlt(k);
   return `<div class="tech-row ${n ? 'avail' : ''}">
-    <button class="tech-main" data-sheet="${n ? (L.mode === 'find' ? 'find' : 'lesson') : 'fiche'}" data-t="${t}">
-      <span class="tech-name">${TECHNIQUES[t].name}<small>${TECHNIQUES[t].en}</small></span>
-      ${stars(t, m)}
+    <button class="tech-main" data-sheet="${n ? (L.mode === 'find' ? 'find' : 'lesson') : 'fiche'}" data-t="${k}">
+      <span class="tech-name">${esc(t(`tech.${k}.name`))}${alt ? `<small>${esc(alt)}</small>` : ''}</span>
+      ${stars(k, m)}
       <span class="tech-badge">${n ? n : '–'}</span>
     </button>
-    <button class="icon-btn tech-info" data-sheet="fiche" data-t="${t}" aria-label="Fiche : ${TECHNIQUES[t].name}">${icon('info')}</button>
+    <button class="icon-btn tech-info" data-sheet="fiche" data-t="${k}" aria-label="${esc(t('learn.ficheOf', { name: t(`tech.${k}.name`) }))}">${icon('info')}</button>
   </div>`;
 }
+/** Sous-titre « nom secondaire · niveau ». */
+const techSub = (k) => [techAlt(k), t(`learn.levels.${TECHNIQUES[k].level}`)].filter(Boolean).join(' · ');
 
 function renderLearnSheet() {
   const root = $('#learn-root');
@@ -710,74 +724,69 @@ function renderLearnSheet() {
     L.listKey = L.key;
     const avail = TECHNIQUE_KEYS.filter((t) => res[t]);
     html = `
-      <div class="sheet-head"><h2 id="sheet-title">${icon('cap')} Apprentissage</h2><div class="topbar-actions"><button class="icon-btn" data-sheet="undo" aria-label="Annuler le dernier coup" ${S.game.canUndo() ? '' : 'disabled'}>${icon('undo')}</button><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div></div>
-      <div class="segmented" role="radiogroup" aria-label="Mode d'apprentissage">
-        <button role="radio" aria-checked="${L.mode === 'show'}" data-sheet="mode" data-v="show">${icon('eye')} Montre-moi</button>
-        <button role="radio" aria-checked="${L.mode === 'find'}" data-sheet="mode" data-v="find">${icon('target')} Je cherche</button>
+      <div class="sheet-head"><h2 id="sheet-title">${icon('cap')} ${t('learn.title')}</h2><div class="topbar-actions"><button class="icon-btn" data-sheet="undo" aria-label="${t('learn.undo')}" ${S.game.canUndo() ? '' : 'disabled'}>${icon('undo')}</button><button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button></div></div>
+      <div class="segmented" role="radiogroup" aria-label="${t('learn.modeLabel')}">
+        <button role="radio" aria-checked="${L.mode === 'show'}" data-sheet="mode" data-v="show">${icon('eye')} ${t('learn.show')}</button>
+        <button role="radio" aria-checked="${L.mode === 'find'}" data-sheet="mode" data-v="find">${icon('target')} ${t('learn.find')}</button>
       </div>
-      <p class="muted learn-intro">${avail.length
-        ? (L.mode === 'show' ? 'Touche une technique en couleur pour voir où elle se trouve dans ta grille et ce qu’elle permet.' : 'Choisis une technique présente dans ta grille, puis trouve son motif toi-même.')
-        : 'Aucune technique ne s’applique à la grille actuelle.'}</p>
+      <p class="muted learn-intro">${avail.length ? (L.mode === 'show' ? t('learn.introShow') : t('learn.introFind')) : t('learn.introNone')}</p>
       ${[1, 2, 3, 4].map((lv) => `
-        <h3 class="tech-level">${LEVEL_NAMES[lv]}</h3>
+        <h3 class="tech-level">${t(`learn.levels.${lv}`)}</h3>
         <div class="tech-list">${TECHNIQUE_KEYS.filter((t) => TECHNIQUES[t].level === lv).sort((a, b) => !!res[b] - !!res[a]).map((t) => techRow(t, res, m)).join('')}</div>`).join('')}`;
   } else if (L.view === 'lesson') {
     const list = res[L.tech] || [];
     const s = currentLearnStep();
     if (!s) { L.view = 'list'; renderLearnSheet(); return; }
-    const steps = ['Motif', 'Raisonnement', 'Conséquence'];
-    const body = L.step === 1 ? s.pattern : L.step === 2 ? s.text : consequenceText(s);
+    const steps = [t('learn.stepPattern'), t('learn.stepWhy'), t('learn.stepResult')];
+    const body = tm(L.step === 1 ? s.pattern : L.step === 2 ? s.text : consequence(s));
     html = `
       <div class="sheet-head">
-        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
-        <div class="lesson-title"><strong>${s.name}</strong><small>${s.en} · ${LEVEL_NAMES[s.level]}</small></div>
-        <button class="icon-btn" data-sheet="fiche" data-t="${L.tech}" aria-label="Fiche de cours">${icon('book')}</button>
+        <button class="icon-btn" data-sheet="back" aria-label="${t('learn.back')}">${icon('back')}</button>
+        <div class="lesson-title"><strong>${esc(t(`tech.${s.technique}.name`))}</strong><small>${esc(techSub(s.technique))}</small></div>
+        <button class="icon-btn" data-sheet="fiche" data-t="${L.tech}" aria-label="${t('learn.fiche')}">${icon('book')}</button>
       </div>
       <ol class="stepper">${steps.map((t, k) => `<li class="${k + 1 === L.step ? 'on' : k + 1 < L.step ? 'done' : ''}"><button data-sheet="step" data-v="${k + 1}">${k + 1}. ${t}</button></li>`).join('')}</ol>
       <p class="lesson-text ${L.step === 3 ? 'conseq' : ''}">${esc(body)}</p>
-      ${L.step === 1 ? '<p class="legend"><i class="lg-a"></i> motif <i class="lg-b"></i> cible / 2e couleur</p>' : ''}
-      ${L.step === 2 && s.links.length ? '<p class="legend"><i class="lg-strong"></i> lien fort <i class="lg-weak"></i> lien faible</p>' : ''}
-      ${L.step === 3 ? `<p class="legend">${s.place ? '<i class="lg-place"></i> chiffre à placer' : '<i class="lg-elim"></i> candidats éliminés'}</p>` : ''}
+      ${L.step === 1 ? `<p class="legend"><i class="lg-a"></i> ${t('learn.legendPattern')} <i class="lg-b"></i> ${t('learn.legendTarget')}</p>` : ''}
+      ${L.step === 2 && s.links.length ? `<p class="legend"><i class="lg-strong"></i> ${t('learn.legendStrong')} <i class="lg-weak"></i> ${t('learn.legendWeak')}</p>` : ''}
+      ${L.step === 3 ? `<p class="legend">${s.place ? `<i class="lg-place"></i> ${t('learn.legendPlace')}` : `<i class="lg-elim"></i> ${t('learn.legendElim')}`}</p>` : ''}
       <div class="sheet-actions row">
-        ${list.length > 1 ? `<button class="btn btn-ghost" data-sheet="occ">${icon('next')} Occurrence ${L.idx + 1}/${list.length}</button>` : ''}
-        ${L.step < 3 ? `<button class="btn btn-primary" data-sheet="step" data-v="${L.step + 1}">Suivant ${icon('next')}</button>`
-          : `<button class="btn btn-primary" data-sheet="apply">${icon('check')} Appliquer</button>`}
+        ${list.length > 1 ? `<button class="btn btn-ghost" data-sheet="occ">${icon('next')} ${t('learn.occurrence', { i: L.idx + 1, n: list.length })}</button>` : ''}
+        ${L.step < 3 ? `<button class="btn btn-primary" data-sheet="step" data-v="${L.step + 1}">${t('common.next')} ${icon('next')}</button>`
+          : `<button class="btn btn-primary" data-sheet="apply">${icon('check')} ${t('learn.apply')}</button>`}
       </div>`;
   } else if (L.view === 'find') {
-    const t = L.tech;
+    const tk = L.tech;
     html = `
       <div class="sheet-head">
-        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
-        <div class="lesson-title"><strong>Trouve : ${TECHNIQUES[t].name}</strong><small>${TECHNIQUES[t].en} · ${LEVEL_NAMES[TECHNIQUES[t].level]}</small></div>
-        <button class="icon-btn" data-sheet="fiche" data-t="${t}" aria-label="Fiche de cours">${icon('book')}</button>
+        <button class="icon-btn" data-sheet="back" aria-label="${t('learn.back')}">${icon('back')}</button>
+        <div class="lesson-title"><strong>${esc(t('learn.findTitle', { name: t(`tech.${tk}.name`) }))}</strong><small>${esc(techSub(tk))}</small></div>
+        <button class="icon-btn" data-sheet="fiche" data-t="${tk}" aria-label="${t('learn.fiche')}">${icon('book')}</button>
       </div>
-      <p class="lesson-text">${esc(LESSONS[t].idea)}</p>
-      <p class="muted">Touche les cases qui forment le motif (${L.picked.size} sélectionnée${L.picked.size > 1 ? 's' : ''}), puis vérifie.</p>
-      <p class="find-msg" id="find-msg" aria-live="polite">${L.findMsg || ''}</p>
+      <p class="lesson-text">${esc(t(`lessons.${tk}.idea`))}</p>
+      <p class="muted">${t('learn.findHelp', { count: L.picked.size })}</p>
+      <p class="find-msg" id="find-msg" aria-live="polite">${esc(L.findMsg ? tm(L.findMsg) : '')}</p>
       <div class="sheet-actions row">
-        <button class="btn btn-ghost" data-sheet="find-hint">${icon('bulb')} ${['Indice', 'Autre indice', 'Montre-moi'][Math.min(L.hintLevel, 2)]}</button>
-        <button class="btn btn-ghost" data-sheet="find-clear">${icon('eraser')} Effacer</button>
-        <button class="btn btn-primary" data-sheet="find-check" ${L.picked.size ? '' : 'disabled'}>${icon('check')} Vérifier</button>
+        <button class="btn btn-ghost" data-sheet="find-hint">${icon('bulb')} ${t(['learn.hint1', 'learn.hint2', 'learn.hint3'][Math.min(L.hintLevel, 2)])}</button>
+        <button class="btn btn-ghost" data-sheet="find-clear">${icon('eraser')} ${t('common.erase')}</button>
+        <button class="btn btn-primary" data-sheet="find-check" ${L.picked.size ? '' : 'disabled'}>${icon('check')} ${t('learn.check')}</button>
       </div>`;
   } else if (L.view === 'fiche') {
-    const t = L.tech, les = LESSONS[t], mm = m[t] || {};
-    const n = res[t]?.length || 0;
+    const tk = L.tech, mm = m[tk] || {};
+    const n = res[tk]?.length || 0;
     html = `
       <div class="sheet-head">
-        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
-        <div class="lesson-title"><strong>${TECHNIQUES[t].name}</strong><small>${TECHNIQUES[t].en} · ${LEVEL_NAMES[TECHNIQUES[t].level]}</small></div>
-        ${stars(t, m)}
+        <button class="icon-btn" data-sheet="back" aria-label="${t('learn.back')}">${icon('back')}</button>
+        <div class="lesson-title"><strong>${esc(t(`tech.${tk}.name`))}</strong><small>${esc(techSub(tk))}</small></div>
+        ${stars(tk, m)}
       </div>
       <dl class="fiche">
-        <dt>Principe</dt><dd>${esc(les.idea)}</dd>
-        <dt>Comment le repérer</dt><dd>${esc(les.spot)}</dd>
-        <dt>Pourquoi ça marche</dt><dd>${esc(les.why)}</dd>
-        <dt>Astuce</dt><dd>${esc(les.tip)}</dd>
+        ${['idea', 'spot', 'why', 'tip'].map((f) => `<dt>${t(`learn.fiche_${f}`)}</dt><dd>${esc(t(`lessons.${tk}.${f}`))}</dd>`).join('')}
       </dl>
-      <p class="muted">Vue ${mm.seen || 0} fois · appliquée ${mm.applied || 0} · trouvée seul ${mm.found || 0} fois.</p>
+      <p class="muted">${t('learn.masteryStats', { seen: mm.seen || 0, applied: mm.applied || 0, found: mm.found || 0 })}</p>
       <div class="sheet-actions row">
-        ${n ? `<button class="btn btn-ghost" data-sheet="lesson" data-t="${t}">${icon('eye')} Voir dans ma grille (${n})</button>` : ''}
-        <button class="btn btn-primary" data-sheet="exercise" data-t="${t}">${icon('target')} Exercice ciblé</button>
+        ${n ? `<button class="btn btn-ghost" data-sheet="lesson" data-t="${tk}">${icon('eye')} ${t('learn.seeInGrid', { n })}</button>` : ''}
+        <button class="btn btn-primary" data-sheet="exercise" data-t="${tk}">${icon('target')} ${t('learn.exercise')}</button>
       </div>`;
   }
   root.innerHTML = html;
@@ -803,7 +812,7 @@ function onLearnAction(a, b) {
       bumpMastery(s.technique, 'applied');
       L.view = 'list'; L.tech = null; L.idx = 0;
       persist();
-      if (r.type === 'eliminated') { feedback.complete(); toast(`${r.count} candidat${r.count > 1 ? 's' : ''} éliminé${r.count > 1 ? 's' : ''} (annulable)`); renderGame(); }
+      if (r.type === 'eliminated') { feedback.complete(); toast(t('toast.eliminated', { count: r.count })); renderGame(); }
       else handlePlace(r);
       break;
     }
@@ -811,7 +820,7 @@ function onLearnAction(a, b) {
     case 'find-hint':
       if (L.hintLevel >= 2) { L.idx = 0; openLearn('lesson', L.tech); return; }
       L.hintLevel++;
-      L.findMsg = L.hintLevel === 1 ? 'Regarde la zone surlignée en jaune.' : 'Une des cases du motif est encadrée.';
+      L.findMsg = { k: L.hintLevel === 1 ? 'learn.findHint1' : 'learn.findHint2' };
       break;
     case 'find-check': checkFind(); break;
     case 'exercise': startExercise(b.dataset.t); return;
@@ -821,7 +830,7 @@ function onLearnAction(a, b) {
 }
 
 function togglePick(i) {
-  if (S.game.values[i]) { toast('Choisis des cases vides'); return; }
+  if (S.game.values[i]) { toast(t('toast.pickEmpty')); return; }
   L.picked.has(i) ? L.picked.delete(i) : L.picked.add(i);
   feedback.tap();
   L.findMsg = '';
@@ -841,7 +850,7 @@ function checkFind() {
     bumpMastery(L.tech, 'found');
     feedback.complete();
     animateCells(gameCells, picked, 'wave', { stagger: 60 });
-    toast('Bravo, motif trouvé !');
+    toast(t('toast.found'));
     L.idx = match;
     L.findMsg = '';
     openLearn('lesson', L.tech);
@@ -854,19 +863,19 @@ function checkFind() {
   const good = picked.filter((c) => occs.some((o) => o.cells.includes(c))).length;
   const size = occs[0]?.cells.length || 0;
   L.findMsg = good
-    ? `Pas tout à fait : ${good} case${good > 1 ? 's' : ''} sur ${picked.length} font partie d’un motif${loose ? '' : ` (il en compte ${size})`}.`
-    : 'Aucune de ces cases ne fait partie du motif. Relis le principe ou demande un indice.';
+    ? { k: loose ? 'learn.findPartialLoose' : 'learn.findPartial', p: { count: good, total: picked.length, size } }
+    : { k: 'learn.findWrong' };
 }
 
 async function startExercise(tech) {
   const loading = $('#loading');
-  loading.querySelector('p').textContent = `Préparation d'un exercice : ${TECHNIQUES[tech].name}…`;
+  loading.querySelector('p').textContent = t('learn.preparing', { name: t(`tech.${tech}.name`) });
   loading.hidden = false;
   closeSheet();
   const ex = await generateAsync(null, null, tech);
   loading.hidden = true;
-  loading.querySelector('p').textContent = 'Génération d’une grille unique…';
-  if (!ex || ex.failed) { toast('Exercice introuvable pour le moment, réessaie'); return; }
+  loading.querySelector('p').textContent = t('loading.generating');
+  if (!ex || ex.failed) { toast(t('toast.exerciseFailed')); return; }
   const g = new Game({ puzzle: ex.puzzle, solution: ex.solution, level: ex.level, mode: 'exercise', label: tech, maxMistakes: S.settings.mistakeLimit ? DEFAULT_MAX_MISTAKES : 0 });
   g.values = ex.values.slice();
   g.corner = ex.cands.map((c, i) => (ex.values[i] ? 0 : c));
@@ -875,7 +884,7 @@ async function startExercise(tech) {
   L.mode = 'find';
   L.findMsg = '';
   openLearn('find', tech);
-  toast(`Exercice : trouve le motif « ${TECHNIQUES[tech].name} »`, 3000);
+  toast(t('toast.exerciseStart', { name: t(`tech.${tech}.name`) }), 3000);
 }
 
 // ---------------------------------------------------------------- Fenêtres (bottom sheet)
@@ -915,55 +924,47 @@ $('#sheet').addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------- Réglages
+// Groupes de réglages : libellés dans settings.<clé> et settings.<clé>Desc (facultatif).
 const SETTINGS_SCHEMA = [
-  ['Jeu', [
-    ['mistakeLimit', 'Limite de 3 erreurs', 'La partie s’arrête à la troisième erreur (s’applique aux nouvelles parties)'],
-    ['autoRemoveNotes', 'Retrait automatique des notes', 'Poser un chiffre efface ce chiffre des notes voisines'],
-    ['digitFirst', 'Saisie « chiffre d’abord »', 'Choisis un chiffre, puis touche les cases pour le poser'],
-    ['showTimer', 'Afficher le chronomètre', ''],
-  ]],
-  ['Aide visuelle', [
-    ['highlightUnits', 'Surligner ligne, colonne et bloc', ''],
-    ['highlightSame', 'Surligner les chiffres identiques', ''],
-    ['highlightNotes', 'Surligner les notes du chiffre choisi', ''],
-    ['hideCompleted', 'Griser les chiffres terminés', 'Sur le pavé, quand les 9 sont placés'],
-  ]],
-  ['Sensations', [
-    ['sound', 'Sons', 'Petits sons musicaux générés en direct'],
-    ['haptics', 'Vibrations', 'Sur les appareils compatibles'],
-    ['reduceMotion', 'Réduire les animations', ''],
-  ]],
+  ['game', ['mistakeLimit', 'autoRemoveNotes', 'digitFirst', 'showTimer']],
+  ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
+  ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
+const APP_VERSION = '1.2';
 function openSettings() {
   const st = S.settings;
-  const themes = [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre'], ['contrast', 'Contraste']];
+  const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');
   openSheet(`
     <div class="settings">
-      <div class="sheet-head"><h2 id="sheet-title">Réglages</h2><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div>
-      <div class="group"><h3>Thème</h3>
-        <div class="segmented" role="radiogroup" aria-label="Thème">${themes.map(([k, l]) => `<button role="radio" aria-checked="${st.theme === k}" data-sheet="theme" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="sheet-head"><h2 id="sheet-title">${t('settings.title')}</h2><button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button></div>
+      <div class="group"><h3>${t('settings.language')}</h3>
+        <div class="segmented" role="radiogroup" aria-label="${t('settings.language')}">${getLanguages().map((l) => `<button role="radio" aria-checked="${getLanguage() === l.code}" data-sheet="lang" data-v="${l.code}" lang="${l.code}">${esc(l.name)}</button>`).join('')}</div>
       </div>
-      ${SETTINGS_SCHEMA.map(([title, items]) => `
-        <div class="group"><h3>${title}</h3>
-          ${items.map(([k, l, d]) => `
+      <div class="group"><h3>${t('settings.theme')}</h3>
+        <div class="segmented" role="radiogroup" aria-label="${t('settings.theme')}">${['auto', 'light', 'dark', 'contrast'].map((k) => `<button role="radio" aria-checked="${st.theme === k}" data-sheet="theme" data-v="${k}">${t(`settings.themes.${k}`)}</button>`).join('')}</div>
+      </div>
+      ${SETTINGS_SCHEMA.map(([group, items]) => `
+        <div class="group"><h3>${t(`settings.groups.${group}`)}</h3>
+          ${items.map((k) => `
             <label class="switch-row">
-              <span class="switch-text"><span>${l}</span>${d ? `<small>${d}</small>` : ''}</span>
+              <span class="switch-text"><span>${t(`settings.items.${k}`)}</span>${desc(k) ? `<small>${desc(k)}</small>` : ''}</span>
               <input type="checkbox" class="switch" data-setting="${k}" ${st[k] ? 'checked' : ''}>
             </label>`).join('')}
         </div>`).join('')}
-      <p class="about">Sudoku · v1.1 · fonctionne hors ligne · tes données restent sur cet appareil.</p>
-      <div class="sheet-actions"><button class="btn btn-ghost btn-wide danger" data-sheet="reset">${icon('trash')} Réinitialiser les statistiques</button></div>
+      <p class="about">${t('settings.about', { version: APP_VERSION })}</p>
+      <div class="sheet-actions"><button class="btn btn-ghost btn-wide danger" data-sheet="reset">${icon('trash')} <span>${t('settings.reset')}</span></button></div>
     </div>`, {
     onAction: (a, b) => {
       if (a === 'close') closeSheet(true);
+      if (a === 'lang') { changeLanguage(b.dataset.v).then(() => { closeSheet(); openSettings(); }); }
       if (a === 'theme') {
         st.theme = b.dataset.v;
         $$('[data-sheet="theme"]').forEach((x) => x.setAttribute('aria-checked', x === b));
         store.saveSettings(st); applyTheme();
       }
       if (a === 'reset') {
-        if (b.dataset.confirm) { store.remove('stats'); toast('Statistiques réinitialisées'); closeSheet(true); renderHome(); }
-        else { b.dataset.confirm = '1'; b.lastChild.textContent = ' Toucher encore pour confirmer'; }
+        if (b.dataset.confirm) { store.remove('stats'); toast(t('toast.statsReset')); closeSheet(true); renderHome(); }
+        else { b.dataset.confirm = '1'; b.lastChild.textContent = t('common.tapAgain'); }
       }
     },
     onClose: () => { if (S.screen === 'game') renderGame(); if (S.screen === 'home') renderHome(); },
@@ -990,18 +991,18 @@ function openStats(level = S.level) {
   const avg = won ? st.totalTime / won : null;
   openSheet(`
     <div class="stats">
-      <div class="sheet-head"><h2 id="sheet-title">Statistiques</h2><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div>
-      <div class="segmented small" role="tablist">${LEVEL_KEYS.map((k) => `<button role="tab" aria-selected="${k === level}" aria-checked="${k === level}" data-sheet="lvl" data-v="${k}">${LEVELS[k].label}</button>`).join('')}</div>
+      <div class="sheet-head"><h2 id="sheet-title">${t('stats.title')}</h2><button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button></div>
+      <div class="segmented small" role="tablist">${LEVEL_KEYS.map((k) => `<button role="tab" aria-selected="${k === level}" aria-checked="${k === level}" data-sheet="lvl" data-v="${k}">${t(`level.${k}`)}</button>`).join('')}</div>
       <div class="tiles">
-        <div class="tile"><span class="tile-v">${played}</span><span class="tile-l">Parties</span></div>
-        <div class="tile"><span class="tile-v">${won}</span><span class="tile-l">Victoires</span></div>
-        <div class="tile"><span class="tile-v">${played ? Math.round((won / played) * 100) : 0}&nbsp;%</span><span class="tile-l">Taux</span></div>
-        <div class="tile"><span class="tile-v">${st.best != null ? fmtTime(st.best) : '–'}</span><span class="tile-l">Meilleur temps</span></div>
-        <div class="tile"><span class="tile-v">${avg != null ? fmtTime(avg) : '–'}</span><span class="tile-l">Temps moyen</span></div>
-        <div class="tile"><span class="tile-v">${st.noMistake || 0}</span><span class="tile-l">Sans erreur</span></div>
-        <div class="tile"><span class="tile-v">${st.streak || 0}</span><span class="tile-l">Série actuelle</span></div>
-        <div class="tile"><span class="tile-v">${st.bestStreak || 0}</span><span class="tile-l">Meilleure série</span></div>
-        <div class="tile"><span class="tile-v">${stats.dailyStreak || 0}</span><span class="tile-l">Défis d’affilée</span></div>
+        <div class="tile"><span class="tile-v">${played}</span><span class="tile-l">${t('stats.played')}</span></div>
+        <div class="tile"><span class="tile-v">${won}</span><span class="tile-l">${t('stats.wins')}</span></div>
+        <div class="tile"><span class="tile-v">${t('stats.pct', { pct: played ? Math.round((won / played) * 100) : 0 })}</span><span class="tile-l">${t('stats.rate')}</span></div>
+        <div class="tile"><span class="tile-v">${st.best != null ? fmtTime(st.best) : '–'}</span><span class="tile-l">${t('stats.bestTime')}</span></div>
+        <div class="tile"><span class="tile-v">${avg != null ? fmtTime(avg) : '–'}</span><span class="tile-l">${t('stats.avgTime')}</span></div>
+        <div class="tile"><span class="tile-v">${st.noMistake || 0}</span><span class="tile-l">${t('stats.noMistake')}</span></div>
+        <div class="tile"><span class="tile-v">${st.streak || 0}</span><span class="tile-l">${t('stats.currentStreak')}</span></div>
+        <div class="tile"><span class="tile-v">${st.bestStreak || 0}</span><span class="tile-l">${t('stats.bestStreak')}</span></div>
+        <div class="tile"><span class="tile-v">${stats.dailyStreak || 0}</span><span class="tile-l">${t('stats.dailyStreak')}</span></div>
       </div>
     </div>`, {
     onAction: (a, b) => {
@@ -1017,18 +1018,18 @@ function openGameMenu() {
   const g = S.game;
   openSheet(`
     <div class="menu">
-      <div class="sheet-head"><h2 id="sheet-title">Options de la partie</h2><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div>
-      <button class="menu-item" data-sheet="restart">${icon('restart')}<span>Recommencer cette grille</span></button>
-      <button class="menu-item" data-sheet="clear-notes">${icon('eraser')}<span>Effacer toutes les notes</span></button>
-      <button class="menu-item" data-sheet="share">${icon('share')}<span>Partager cette grille</span></button>
-      <button class="menu-item" data-sheet="edit">${icon('edit')}<span>Ouvrir dans l’éditeur</span></button>
-      <button class="menu-item" data-sheet="new">${icon('sparkle')}<span>Nouvelle grille ${LEVELS[g.level].label.toLowerCase()}</span></button>
+      <div class="sheet-head"><h2 id="sheet-title">${t('menu.title')}</h2><button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button></div>
+      <button class="menu-item" data-sheet="restart">${icon('restart')}<span>${t('menu.restart')}</span></button>
+      <button class="menu-item" data-sheet="clear-notes">${icon('eraser')}<span>${t('menu.clearNotes')}</span></button>
+      <button class="menu-item" data-sheet="share">${icon('share')}<span>${t('menu.share')}</span></button>
+      <button class="menu-item" data-sheet="edit">${icon('edit')}<span>${t('menu.edit')}</span></button>
+      <button class="menu-item" data-sheet="new">${icon('sparkle')}<span>${t('win.again', { level: t(`level.${g.level}`) })}</span></button>
     </div>`, {
     onAction: async (a, b) => {
       if (a === 'close') closeSheet(true);
       if (a === 'restart') {
-        if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.lastChild.textContent = 'Toucher encore pour confirmer'; return; }
-        g.restart(); persist(); closeSheet(); S.selected = -1; renderGame(); toast('Grille remise à zéro');
+        if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.lastChild.textContent = t('common.tapAgain'); return; }
+        g.restart(); persist(); closeSheet(); S.selected = -1; renderGame(); toast(t('toast.restarted'));
       }
       if (a === 'clear-notes') { g.clearAllNotes(); persist(); closeSheet(); renderGame(); }
       if (a === 'share') { closeSheet(); sharePuzzle(g.puzzle); }
@@ -1047,9 +1048,9 @@ function shareUrl(puzzle) {
 async function sharePuzzle(puzzle) {
   const url = shareUrl(puzzle);
   try {
-    if (navigator.share) { await navigator.share({ title: 'Sudoku', text: 'Essaie cette grille de Sudoku !', url }); return; }
+    if (navigator.share) { await navigator.share({ title: t('app.title'), text: t('share.text'), url }); return; }
   } catch { /* annulé */ }
-  try { await navigator.clipboard.writeText(url); toast('Lien copié dans le presse-papiers'); }
+  try { await navigator.clipboard.writeText(url); toast(t('toast.linkCopied')); }
   catch { toast(url, 5000); }
 }
 
@@ -1075,13 +1076,15 @@ function renderEditor() {
     selected: E.selected, digit: values[E.selected] || 0, settings: S.settings, conflicts,
   });
   const clues = E.values.filter(Boolean).length;
-  $('#editor-badge').textContent = `${clues} indice${clues > 1 ? 's' : ''}`;
+  $('#editor-badge').textContent = t('editor.clues', { count: clues });
   const msg = $('#editor-msg'), st = $('#editor-status');
   st.className = 'editor-status';
-  if (conflicts.size) { st.classList.add('bad'); msg.textContent = 'Conflit : un même chiffre apparaît deux fois dans une unité.'; }
-  else if (E.verdict) { st.classList.add(E.verdict.ok ? 'good' : 'bad'); msg.innerHTML = E.verdict.html; }
-  else msg.textContent = clues ? 'Saisis tous les chiffres de départ, puis « Valider ».' : 'Touche une case puis un chiffre, ou colle une grille.';
-  $('[data-action="editor-solve"]').lastChild.textContent = E.showSolution ? ' Masquer la solution' : ' Voir la solution';
+  if (conflicts.size) { st.classList.add('bad'); msg.textContent = t('editor.conflict'); }
+  else if (E.verdict) {
+    st.classList.add(E.verdict.ok ? 'good' : 'bad');
+    msg.innerHTML = (E.verdict.title ? `<strong>${esc(t(E.verdict.title))}</strong> ` : '') + esc(tm(E.verdict.text));
+  } else msg.textContent = clues ? t('editor.helpFill') : t('editor.helpStart');
+  $('[data-action="editor-solve"] span:last-child').textContent = E.showSolution ? t('editor.hideSolution') : t('editor.showSolution');
   for (const b of $$('#editor-numpad .num')) {
     const d = +b.dataset.d;
     b.querySelector('.num-count').textContent = 9 - E.values.filter((v) => v === d).length;
@@ -1092,18 +1095,18 @@ function validateEditor() {
   const E = S.editor;
   E.showSolution = false;
   const clues = E.values.filter(Boolean).length;
-  if (editorConflicts().size) { E.verdict = { ok: false, html: 'Conflit : corrige les chiffres en rouge.' }; renderEditor(); feedback.error(); return null; }
+  if (editorConflicts().size) { E.verdict = { ok: false, text: { k: 'editor.fixConflict' } }; renderEditor(); feedback.error(); return null; }
   if (clues < 17) {
-    E.verdict = { ok: false, html: `Seulement ${clues} indices : il en faut au moins 17 pour qu’une grille ait une solution unique.` };
+    E.verdict = { ok: false, text: { k: 'editor.tooFew', p: { count: clues } } };
     renderEditor(); feedback.error(); return null;
   }
   const r = solve(E.values, { limit: 2 });
-  if (r.count === 0) { E.verdict = { ok: false, html: '<strong>Aucune solution.</strong> Vérifie la saisie : une erreur de recopie est probable.' }; E.solution = null; renderEditor(); feedback.error(); return null; }
-  if (r.count > 1) { E.verdict = { ok: false, html: '<strong>Plusieurs solutions.</strong> Un vrai Sudoku n’en a qu’une : il manque des indices.' }; E.solution = r.solution; renderEditor(); feedback.error(); return null; }
+  if (r.count === 0) { E.verdict = { ok: false, title: 'editor.noSolution', text: { k: 'editor.noSolutionText' } }; E.solution = null; renderEditor(); feedback.error(); return null; }
+  if (r.count > 1) { E.verdict = { ok: false, title: 'editor.multiple', text: { k: 'editor.multipleText' } }; E.solution = r.solution; renderEditor(); feedback.error(); return null; }
   const c = classify(E.values);
-  const techs = Object.keys(c.rating.used).filter((t) => TECHNIQUES[t].level > 1).map((t) => TECHNIQUES[t].name);
+  const techs = Object.keys(c.rating.used).filter((k) => TECHNIQUES[k].level > 1).slice(0, 3).map((k) => ({ $t: `tech.${k}.name` }));
   E.solution = r.solution;
-  E.verdict = { ok: true, level: c.key, html: `<strong>Grille valide, solution unique.</strong> Niveau estimé : <strong>${LEVELS[c.key].label}</strong>${techs.length ? ` · ${techs.slice(0, 3).join(', ')}` : ''}${c.rating.solved ? '' : ' · demande des techniques très avancées'}.` };
+  E.verdict = { ok: true, level: c.key, title: 'editor.valid', text: { k: techs.length ? 'editor.validLevelTechs' : 'editor.validLevel', p: { level: { $t: `level.${c.key}` }, techs, extra: c.rating.solved ? '' : { $t: 'editor.veryAdvanced' } } } };
   renderEditor();
   feedback.complete();
   return E.verdict;
@@ -1131,20 +1134,20 @@ function editorErase() {
 function openPaste() {
   openSheet(`
     <div class="paste">
-      <div class="sheet-head"><h2 id="sheet-title">Coller une grille</h2><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div>
-      <p class="muted">81 caractères, ligne par ligne : chiffres 1 à 9, et 0 ou point pour les cases vides. Espaces et retours à la ligne acceptés.</p>
+      <div class="sheet-head"><h2 id="sheet-title">${t('paste.title')}</h2><button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button></div>
+      <p class="muted">${t('paste.help')}</p>
       <textarea id="paste-input" rows="5" spellcheck="false" autocomplete="off" placeholder="530070000600195000098000060800060003…"></textarea>
       <div class="sheet-actions row">
-        <button class="btn btn-ghost" data-sheet="clipboard">${icon('paste')} Depuis le presse-papiers</button>
-        <button class="btn btn-primary" data-sheet="load">${icon('check')} Charger</button>
+        <button class="btn btn-ghost" data-sheet="clipboard">${icon('paste')} ${t('paste.fromClipboard')}</button>
+        <button class="btn btn-primary" data-sheet="load">${icon('check')} ${t('paste.load')}</button>
       </div>
     </div>`, {
     onAction: async (a) => {
       if (a === 'close') closeSheet(true);
-      if (a === 'clipboard') { try { $('#paste-input').value = await navigator.clipboard.readText(); } catch { toast('Presse-papiers inaccessible : colle manuellement'); } }
+      if (a === 'clipboard') { try { $('#paste-input').value = await navigator.clipboard.readText(); } catch { toast(t('toast.clipboardDenied')); } }
       if (a === 'load') {
         const g = parseGrid($('#paste-input').value);
-        if (!g) { toast('Il faut exactement 81 cases'); return; }
+        if (!g) { toast(t('toast.need81')); return; }
         loadIntoEditor(g); closeSheet(); renderEditor(); validateEditor();
       }
     },
@@ -1152,8 +1155,8 @@ function openPaste() {
 }
 function playEditor() {
   const v = S.editor.verdict?.ok ? S.editor.verdict : validateEditor();
-  if (!v) { toast('La grille doit être valide pour être jouée'); return; }
-  startGame(new Game({ puzzle: S.editor.values, solution: S.editor.solution, level: v.level, mode: 'custom', label: 'Grille personnalisée', maxMistakes: S.settings.mistakeLimit ? DEFAULT_MAX_MISTAKES : 0 }));
+  if (!v) { toast(t('toast.mustBeValid')); return; }
+  startGame(new Game({ puzzle: S.editor.values, solution: S.editor.solution, level: v.level, mode: 'custom', label: 'custom', maxMistakes: S.settings.mistakeLimit ? DEFAULT_MAX_MISTAKES : 0 }));
 }
 
 // ---------------------------------------------------------------- Pavés numériques
@@ -1196,7 +1199,7 @@ document.addEventListener('keydown', (e) => {
     if (d >= 1 && d <= 9) {
       e.preventDefault();
       const mode = e.shiftKey ? 'corner' : e.altKey || e.ctrlKey ? 'center' : S.mode;
-      if (S.selected < 0) { toast('Choisis d’abord une case'); return; }
+      if (S.selected < 0) { toast(t('toast.pickCell')); return; }
       applyDigit(S.selected, d, mode);
       return;
     }
@@ -1237,8 +1240,9 @@ const ACTIONS = {
   'editor-paste': openPaste,
   'editor-clear': () => {
     const b = $('[data-action="editor-clear"]');
-    if (!b.dataset.confirm && S.editor.values.some(Boolean)) { b.dataset.confirm = '1'; b.lastChild.textContent = ' Confirmer ?'; setTimeout(() => { delete b.dataset.confirm; b.lastChild.textContent = ' Tout effacer'; }, 2500); return; }
-    delete b.dataset.confirm; b.lastChild.textContent = ' Tout effacer';
+    const lbl = b.querySelector('span:last-child');
+    if (!b.dataset.confirm && S.editor.values.some(Boolean)) { b.dataset.confirm = '1'; lbl.textContent = t('common.confirm'); setTimeout(() => { delete b.dataset.confirm; lbl.textContent = t('editor.clear'); }, 2500); return; }
+    delete b.dataset.confirm; lbl.textContent = t('editor.clear');
     loadIntoEditor(new Array(81).fill(0)); renderEditor();
   },
   'editor-erase': editorErase,
@@ -1263,7 +1267,35 @@ $('.modebar').addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------- Démarrage
-function init() {
+// Changement de langue à chaud : la partie, l’éditeur et la feuille ouverte sont simplement redessinés.
+async function changeLanguage(code) {
+  await setLanguage(code, { persist: true });
+}
+function onLangChanged() {
+  syncLangPicker();
+  buildLevels();
+  if (S.screen === 'home') renderHome();
+  if (S.game) renderGame();
+  renderEditor();
+  const kind = sheetOpen() && $('#sheet').dataset.kind;
+  if (kind === 'learn') { renderLearnSheet(); renderLearnStrip(); }
+  else if (kind === 'hint') closeSheet(true);
+}
+function syncLangPicker() {
+  const sel = $('#lang-select');
+  if (!sel) return;
+  const langs = getLanguages();
+  if (sel.options.length !== langs.length) sel.innerHTML = langs.map((l) => `<option value="${l.code}" lang="${l.code}">${esc(l.name)}</option>`).join('');
+  sel.value = getLanguage();
+  const short = $('#lang-short');
+  if (short) short.textContent = getLanguage().toUpperCase();
+}
+
+async function init() {
+  await initI18n();
+  onLanguageChange(onLangChanged);
+  syncLangPicker();
+  $('#lang-select')?.addEventListener('change', (e) => changeLanguage(e.target.value));
   applyTheme();
   configureFeedback(S.settings);
   hydrateIcons();

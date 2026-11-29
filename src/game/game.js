@@ -1,6 +1,6 @@
 // Modèle de partie : état, règles, historique (annuler/rétablir), indices.
 // Pur JavaScript, sans DOM : entièrement testable.
-import { PEERS, UNITS, rowOf, colOf, boxOf, bit, popcount, computeCandidates, cellName } from '../engine/core.js';
+import { PEERS, UNITS, rowOf, colOf, boxOf, bit, popcount, computeCandidates } from '../engine/core.js';
 import { nextStep, applyStep } from '../engine/logic.js';
 
 export const DEFAULT_MAX_MISTAKES = 3;
@@ -183,14 +183,14 @@ export class Game {
     const wrong = [];
     for (let i = 0; i < 81; i++) if (this.isWrong(i)) wrong.push(i);
     if (wrong.length) {
-      return { kind: 'error', cell: wrong[0], text: `La case ${cellName(wrong[0])} contient un chiffre erroné. Efface-le avant de continuer.` };
+      return { kind: 'error', cell: wrong[0], msg: { k: 'hint.wrongValue', p: { cell: { $c: wrong[0] } } } };
     }
     // Si une note contredit la solution, on le signale.
     for (let i = 0; i < 81; i++) {
       if (this.values[i]) continue;
       const notes = this.corner[i] | this.center[i];
       if (notes && !(notes & bit(this.solution[i]))) {
-        return { kind: 'error', cell: i, text: `Les notes de ${cellName(i)} excluent le bon chiffre. Vérifie tes déductions dans cette case.` };
+        return { kind: 'error', cell: i, msg: { k: 'hint.wrongNotes', p: { cell: { $c: i } } } };
       }
     }
     const vals = this.values.slice();
@@ -199,7 +199,7 @@ export class Game {
     if (!s) {
       const cell = this.bestRevealCell(cands);
       return { kind: 'reveal', reveal: { cell, digit: this.solution[cell] },
-        text: `Aucune technique classique ne débloque la grille à ce stade. Je peux révéler la case ${cellName(cell)}.` };
+        msg: { k: 'hint.stuck', p: { cell: { $c: cell } } } };
     }
     if (s.place) return { kind: 'step', step: s, reveal: s.place, notesAffected: false };
     // Élimination : on cherche la prochaine case qu'elle permet de remplir.

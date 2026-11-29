@@ -45,10 +45,6 @@ export const digitsOf = (m) => {
 };
 export const singleDigit = (m) => 32 - Math.clz32(m); // valable si popcount(m) === 1
 
-/** Nom lisible d'une cellule : « L3C5 ». */
-export const cellName = (i) => `L${rowOf(i) + 1}C${colOf(i) + 1}`;
-export const unitName = (u) =>
-  u < 9 ? `la ligne ${u + 1}` : u < 18 ? `la colonne ${u - 8}` : `le bloc ${u - 17}`;
 
 /** Analyse une chaîne de 81 caractères (chiffres, « . », « 0 »). */
 export function parseGrid(str) {

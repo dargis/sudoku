@@ -1,0 +1,620 @@
+{
+  "app": {
+    "title": "Sudoku",
+    "description": "A beautiful, free, offline Sudoku: five levels, pencil marks, explained hints, a learning mode and a daily challenge."
+  },
+  "common": {
+    "home": "Home",
+    "close": "Close",
+    "next": "Next",
+    "erase": "Clear",
+    "confirm": "Confirm?",
+    "tapAgain": "Tap again to confirm"
+  },
+  "level": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard",
+    "expert": "Expert",
+    "extreme": "Extreme"
+  },
+  "home": {
+    "inProgress": "Game in progress",
+    "continue": "Continue",
+    "newGame": "New game",
+    "difficulty": "Difficulty",
+    "generate": "Generate a puzzle",
+    "enterTitle": "Enter an existing puzzle",
+    "enterText": "Copy a Sudoku from your newspaper, check it and play",
+    "tip": "Tip: add the app to your home screen to play offline.",
+    "best": "Best {time}",
+    "wonOf": "{won}/{played} won",
+    "neverPlayed": "Not played yet",
+    "continueMeta": {
+      "one": "{time} · {pct}% · {count} mistake",
+      "other": "{time} · {pct}% · {count} mistakes"
+    }
+  },
+  "daily": {
+    "title": "Daily challenge",
+    "done": {
+      "one": "Solved in {time} · {count}-day streak",
+      "other": "Solved in {time} · {count}-day streak"
+    },
+    "streak": {
+      "one": "Current streak: {count} day",
+      "other": "Current streak: {count} days"
+    },
+    "same": "The same puzzle for everyone today",
+    "replay": "Replay",
+    "play": "Play"
+  },
+  "game": {
+    "aria": "Game",
+    "titleDaily": "Daily challenge · {level}",
+    "custom": "Custom puzzle",
+    "exercise": "Exercise",
+    "subDaily": "Daily challenge",
+    "subCustom": "Estimated level: {level}",
+    "subExercise": "Technique: {name}",
+    "subClassic": "Classic game",
+    "mistakes": "Mistakes",
+    "hints": "Hints",
+    "mistakesOf": "{n} of {max}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "pauseMeta": "{level} · {time} · {pct}%",
+    "board": "Sudoku grid",
+    "numpad": "Number pad",
+    "numLabel": {
+      "one": "{d}, {count} left",
+      "other": "{d}, {count} left"
+    },
+    "kbdHelp": "Keyboard: 1–9 · arrows · N mode · Shift+digit corner · Alt+digit centre · F fast notes · Del · Ctrl+Z / Ctrl+Y · H hint · L learn · Space pause"
+  },
+  "mode": {
+    "aria": "Input mode",
+    "pen": "Pen",
+    "corner": "Corner",
+    "cornerLong": "Corner notes",
+    "cornerAria": "Corner pencil marks",
+    "center": "Centre",
+    "centerLong": "Centre notes",
+    "centerAria": "Centre pencil marks"
+  },
+  "tool": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "erase": "Erase",
+    "fastNotes": "Fast notes",
+    "hint": "Hint",
+    "learn": "Learn",
+    "learnAria": "Learning mode"
+  },
+  "toast": {
+    "pickCell": "Select a cell first",
+    "given": "This digit is part of the starting puzzle",
+    "fastNotes": {
+      "one": "Fast notes: {count} cell filled in",
+      "other": "Fast notes: {count} cells filled in"
+    },
+    "notesUpToDate": "All notes are already up to date",
+    "lastChance": "Last chance: one more mistake and it’s over",
+    "notesUpdated": "Notes updated",
+    "eliminated": {
+      "one": "{count} candidate eliminated (undoable)",
+      "other": "{count} candidates eliminated (undoable)"
+    },
+    "pickEmpty": "Select empty cells",
+    "found": "Well done, pattern found!",
+    "exerciseFailed": "Couldn’t build an exercise right now, please try again",
+    "exerciseStart": "Exercise: find the “{name}” pattern",
+    "statsReset": "Statistics reset",
+    "restarted": "Puzzle reset",
+    "linkCopied": "Link copied to clipboard",
+    "clipboardDenied": "Clipboard unavailable: paste manually",
+    "need81": "Exactly 81 cells are required",
+    "mustBeValid": "The puzzle must be valid before you can play it"
+  },
+  "win": {
+    "title": "Well done!",
+    "daily": "Daily challenge complete",
+    "custom": "Custom puzzle solved",
+    "exercise": "Exercise complete",
+    "level": "{level} puzzle solved",
+    "record": "New best time!",
+    "again": "New {level} puzzle"
+  },
+  "lose": {
+    "title": "Game over",
+    "text": "Three mistakes: the grid is locked. You had solved {pct}% in {time}.",
+    "second": "Second chance (keep going)",
+    "new": "New puzzle"
+  },
+  "stats": {
+    "title": "Statistics",
+    "time": "Time",
+    "mistakes": {
+      "one": "Mistake",
+      "other": "Mistakes"
+    },
+    "hints": {
+      "one": "Hint",
+      "other": "Hints"
+    },
+    "record": "Best",
+    "streak": "Streak",
+    "wins": "Wins",
+    "played": "Played",
+    "rate": "Win rate",
+    "pct": "{pct}%",
+    "bestTime": "Best time",
+    "avgTime": "Average time",
+    "noMistake": "Flawless",
+    "currentStreak": "Current streak",
+    "bestStreak": "Best streak",
+    "dailyStreak": "Daily streak"
+  },
+  "menu": {
+    "title": "Game options",
+    "more": "More options",
+    "restart": "Restart this puzzle",
+    "clearNotes": "Clear all notes",
+    "share": "Share this puzzle",
+    "edit": "Open in the editor"
+  },
+  "share": {
+    "text": "Try this Sudoku puzzle!"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "auto": "Auto",
+      "light": "Light",
+      "dark": "Dark",
+      "contrast": "Contrast"
+    },
+    "groups": {
+      "game": "Game",
+      "visual": "Visual aids",
+      "feel": "Feedback"
+    },
+    "items": {
+      "mistakeLimit": "3-mistake limit",
+      "autoRemoveNotes": "Auto-remove notes",
+      "digitFirst": "Digit-first input",
+      "showTimer": "Show timer",
+      "highlightUnits": "Highlight row, column and box",
+      "highlightSame": "Highlight matching digits",
+      "highlightNotes": "Highlight notes of the selected digit",
+      "hideCompleted": "Dim completed digits",
+      "sound": "Sounds",
+      "haptics": "Vibration",
+      "reduceMotion": "Reduce motion"
+    },
+    "desc": {
+      "mistakeLimit": "The game ends on the third mistake (applies to new games)",
+      "autoRemoveNotes": "Placing a digit removes it from notes in the same row, column and box",
+      "digitFirst": "Pick a digit, then tap cells to place it",
+      "hideCompleted": "On the number pad, once all nine are placed",
+      "sound": "Subtle musical sounds generated live",
+      "haptics": "On supported devices"
+    },
+    "about": "Sudoku · v{version} · works offline · your data stays on this device.",
+    "reset": "Reset statistics"
+  },
+  "hint": {
+    "warning": "Careful",
+    "eraseCell": "Clear the cell",
+    "clearNotes": "Clear these notes",
+    "keyCell": "Key cell",
+    "reveal": "Reveal {cell}",
+    "next": "This deduction then lets you place <strong>{d}</strong> in <strong>{cell}</strong>.",
+    "applyNotes": "Apply to notes",
+    "place": "Place {d} in {cell}",
+    "wrongValue": "Cell {cell} contains a wrong digit. Clear it before going on.",
+    "wrongNotes": "The notes in {cell} rule out the correct digit. Check your deductions for this cell.",
+    "stuck": "No standard technique unlocks the grid at this point. I can reveal cell {cell}."
+  },
+  "editor": {
+    "aria": "Puzzle editor",
+    "title": "Editor",
+    "sub": "Enter the starting digits",
+    "board": "Grid to fill in",
+    "clues": {
+      "one": "{count} clue",
+      "other": "{count} clues"
+    },
+    "conflict": "Conflict: the same digit appears twice in a row, column or box.",
+    "helpFill": "Enter all the starting digits, then tap “Check”.",
+    "helpStart": "Tap a cell, then a digit, or paste a puzzle.",
+    "clear": "Clear all",
+    "eraseCell": "Clear cell",
+    "validate": "Check",
+    "showSolution": "Show solution",
+    "hideSolution": "Hide solution",
+    "play": "Play this puzzle",
+    "fixConflict": "Conflict: fix the digits shown in red.",
+    "tooFew": {
+      "one": "Only {count} clue: a puzzle needs at least 17 to have a unique solution.",
+      "other": "Only {count} clues: a puzzle needs at least 17 to have a unique solution."
+    },
+    "noSolution": "No solution.",
+    "noSolutionText": "Check your entries: a copying mistake is likely.",
+    "multiple": "Multiple solutions.",
+    "multipleText": "A proper Sudoku has exactly one: some clues are missing.",
+    "valid": "Valid puzzle with a unique solution.",
+    "validLevel": "Estimated level: {level}{extra}.",
+    "validLevelTechs": "Estimated level: {level} · {techs}{extra}.",
+    "veryAdvanced": " · requires very advanced techniques"
+  },
+  "paste": {
+    "title": "Paste a puzzle",
+    "help": "81 characters, row by row: digits 1 to 9, and 0 or a dot for empty cells. Spaces and line breaks are fine.",
+    "fromClipboard": "From clipboard",
+    "load": "Load"
+  },
+  "loading": {
+    "generating": "Generating a unique puzzle…"
+  },
+  "cell": {
+    "name": "R{r}C{c}"
+  },
+  "unit": {
+    "row": "row {n}",
+    "col": "column {n}",
+    "box": "box {n}",
+    "rows": "rows",
+    "cols": "columns",
+    "rowsOne": "row",
+    "colsOne": "column"
+  },
+  "color": {
+    "blue": "blue",
+    "orange": "orange"
+  },
+  "learn": {
+    "title": "Learn",
+    "undo": "Undo last move",
+    "modeLabel": "Learning mode",
+    "show": "Show me",
+    "find": "Let me find it",
+    "introShow": "Tap a highlighted technique to see where it appears in your grid and what it lets you do.",
+    "introFind": "Pick a technique that appears in your grid, then find its pattern yourself.",
+    "introNone": "No technique applies to the current grid.",
+    "levels": {
+      "1": "Beginner",
+      "2": "Intermediate",
+      "3": "Advanced",
+      "4": "Expert"
+    },
+    "count": {
+      "one": "{count} technique available",
+      "other": "{count} techniques available"
+    },
+    "none": "No technique found",
+    "mastery": "Mastery {n} of 3",
+    "ficheOf": "Lesson: {name}",
+    "fiche": "Lesson",
+    "back": "Back to the list",
+    "stepPattern": "Pattern",
+    "stepWhy": "Reasoning",
+    "stepResult": "Result",
+    "legendPattern": "pattern",
+    "legendTarget": "target / 2nd colour",
+    "legendStrong": "strong link",
+    "legendWeak": "weak link",
+    "legendPlace": "digit to place",
+    "legendElim": "eliminated candidates",
+    "occurrence": "Instance {i}/{n}",
+    "apply": "Apply",
+    "findTitle": "Find: {name}",
+    "findHelp": {
+      "one": "Tap the cells that form the pattern ({count} selected), then check.",
+      "other": "Tap the cells that form the pattern ({count} selected), then check."
+    },
+    "hint1": "Hint",
+    "hint2": "Another hint",
+    "hint3": "Show me",
+    "check": "Check",
+    "fiche_idea": "The idea",
+    "fiche_spot": "How to spot it",
+    "fiche_why": "Why it works",
+    "fiche_tip": "Tip",
+    "masteryStats": "Seen {seen} times · applied {applied} · found on your own {found} times.",
+    "seeInGrid": "See it in my grid ({n})",
+    "exercise": "Targeted exercise",
+    "findHint1": "Look at the area highlighted in yellow.",
+    "findHint2": "One of the pattern’s cells is outlined.",
+    "findPartial": {
+      "one": "Not quite: {count} of the {total} cells belongs to a pattern (it has {size}).",
+      "other": "Not quite: {count} of the {total} cells belong to a pattern (it has {size})."
+    },
+    "findPartialLoose": {
+      "one": "Not quite: {count} of the {total} cells belongs to a pattern.",
+      "other": "Not quite: {count} of the {total} cells belong to a pattern."
+    },
+    "findWrong": "None of these cells is part of the pattern. Reread the idea or ask for a hint.",
+    "preparing": "Preparing an exercise: {name}…",
+    "conseqPlace": "Place {d} in {cell}.",
+    "conseqElim": "You can remove {parts}.",
+    "conseqPart": "{d} from {cells}"
+  },
+  "tech": {
+    "fullHouse": {
+      "name": "Full House",
+      "alt": "",
+      "pattern": "{U} has only one empty cell left: {cell}.",
+      "why": "Only one cell is free in {u}, and only one digit is missing: {d}."
+    },
+    "hiddenSingle": {
+      "name": "Hidden Single",
+      "alt": "",
+      "pattern": "In {u}, only one cell can hold a {d}.",
+      "why": "Look at the {d}s already placed: they “see” every empty cell of {u} except {cell}. Since every unit must contain a {d}, it has to go in {cell}."
+    },
+    "nakedSingle": {
+      "name": "Naked Single",
+      "alt": "",
+      "pattern": "{cell} has only one candidate left.",
+      "why": "The other eight digits already appear in the row, column or box of {cell}. Only {d} remains."
+    },
+    "pointing": {
+      "name": "Pointing Pair/Triple",
+      "alt": "",
+      "pattern": "In box {b}, every possible {d} lies on {line}.",
+      "why": "Box {b} must contain a {d}, and it can only be in {cells}, all on {line}. So the {d} of {line} will be in box {b}: no other cell of {line} can hold it."
+    },
+    "claiming": {
+      "name": "Box/Line Reduction",
+      "alt": "",
+      "pattern": "In {u}, every possible {d} lies in box {b}.",
+      "why": "{U} must contain a {d}, which has to be in {cells}, all inside box {b}. That {d} is therefore the box’s {d}: the other cells of the box cannot hold it."
+    },
+    "nakedPair": {
+      "name": "Naked Pair",
+      "alt": "",
+      "pattern": "Two cells of {u} ({cells}) contain only the same two candidates: {digits}.",
+      "why": "These two cells must share the digits {digits}, one each. Those digits are “reserved”: no other cell of {u} can take them."
+    },
+    "hiddenPair": {
+      "name": "Hidden Pair",
+      "alt": "",
+      "pattern": "In {u}, the digits {digits} fit in only two cells: {cells}.",
+      "why": "{U} must contain {digits}, and they can only go in these two cells. Those cells are therefore fully taken by these digits: their other candidates are false."
+    },
+    "nakedTriple": {
+      "name": "Naked Triple",
+      "alt": "",
+      "pattern": "Three cells of {u} ({cells}) contain, between them, only the candidates {digits}.",
+      "why": "These three cells must share the digits {digits}, one each. Those digits are “reserved”: no other cell of {u} can take them."
+    },
+    "hiddenTriple": {
+      "name": "Hidden Triple",
+      "alt": "",
+      "pattern": "In {u}, the digits {digits} fit in only three cells: {cells}.",
+      "why": "{U} must contain {digits}, and they can only go in these three cells. Those cells are therefore fully taken by these digits: their other candidates are false."
+    },
+    "nakedQuad": {
+      "name": "Naked Quad",
+      "alt": "",
+      "pattern": "Four cells of {u} ({cells}) contain, between them, only the candidates {digits}.",
+      "why": "These four cells must share the digits {digits}, one each. Those digits are “reserved”: no other cell of {u} can take them."
+    },
+    "hiddenQuad": {
+      "name": "Hidden Quad",
+      "alt": "",
+      "pattern": "In {u}, the digits {digits} fit in only four cells: {cells}.",
+      "why": "{U} must contain {digits}, and they can only go in these four cells. Those cells are therefore fully taken by these digits: their other candidates are false."
+    },
+    "xWing": {
+      "name": "X-Wing",
+      "alt": ""
+    },
+    "swordfish": {
+      "name": "Swordfish",
+      "alt": ""
+    },
+    "jellyfish": {
+      "name": "Jellyfish",
+      "alt": ""
+    },
+    "fish": {
+      "pattern": "{name} on {d}: in {base} {bl}, {d} can only go in {cover} {cl}.",
+      "why": "Each of {base} {bl} needs its {d}, and those {k} {d}s must fall in {cover} {cl}, one per {one}. Those {cover} already get their {d} from the pattern, so {d} can be removed from their other cells."
+    },
+    "skyscraper": {
+      "name": "Skyscraper",
+      "alt": "",
+      "pattern": "Skyscraper on {d}: two {kind} have only two possible {d}s, and their bases {a} and {b} share the same {other}.",
+      "why": "{a} and {b} are in the same {other}, so at most one of them is a {d}. If {a} is not a {d}, then {ta} is; if {b} is not a {d}, then {tb} is. So at least one of the two tops, {ta} or {tb}, is a {d}, and any cell that sees both cannot be one."
+    },
+    "twoStringKite": {
+      "name": "2-String Kite",
+      "alt": "",
+      "pattern": "2-String Kite on {d}: row {r} and column {c} each have only two possible {d}s, linked inside box {box}.",
+      "why": "{B} and {C} are in the same box, so at most one of them is a {d}. If {B} is not, {A} is (row {r}); if {C} is not, {D} is (column {c}). So {A} or {D} is a {d}, and the cell that sees both cannot be one."
+    },
+    "xyWing": {
+      "name": "XY-Wing",
+      "alt": "Y-Wing",
+      "pattern": "Pivot {p} {{a},{b}} linked to two pincers: {w1} {{a},{c}} and {w2} {{b},{c}}.",
+      "why": "If the pivot is {a}, the pincer {w1} (which sees it) is {c}. If it is {b}, then {w2} is {c}. Either way one pincer is a {c}, so any cell that sees both pincers cannot be a {c}."
+    },
+    "xyzWing": {
+      "name": "XYZ-Wing",
+      "alt": "",
+      "pattern": "Pivot {p} {{pm}} with pincers {w1} {{m1}} and {w2} {{m2}}.",
+      "why": "Whatever the pivot’s digit, one of the three cells will hold {z} (if the pivot is not {z}, it forces a pincer to be). So a cell that sees all three at once cannot be a {z}."
+    },
+    "wWing": {
+      "name": "W-Wing",
+      "alt": "",
+      "pattern": "Two identical cells {{a},{b}} ({X} and {Y}) connected by a strong link on {x} in {u}.",
+      "why": "Suppose neither {X} nor {Y} is {e}: both would be {x}. Then {p} (which sees {X}) would not be {x}, so {q} would be (the only places for {x} in {u}), which contradicts {Y} = {x}. So one of the two cells is {e}, and cells that see both lose {e}."
+    },
+    "uniqueRectangle": {
+      "name": "Unique Rectangle",
+      "alt": "Type 1",
+      "pattern": "Four cells forming a rectangle across two boxes; three of them hold only {{a},{b}}, and the fourth ({roof}) has other candidates.",
+      "why": "If {roof} were {a} or {b}, the four cells would form an interchangeable “{a}/{b}” rectangle: you could swap the {a}s and {b}s and get two solutions. A proper Sudoku has only one, so {roof} is neither {a} nor {b}."
+    },
+    "simpleColoring": {
+      "name": "Simple Coloring",
+      "alt": "",
+      "pattern": "A chain of conjugate pairs on {d}, coloured alternately blue and orange.",
+      "whyWrap": "Along the chain, the {d}s alternate: either all the blue cells are {d}, or all the orange ones are. But {c1} and {c2}, both {color}, see each other: they cannot both be {d}. So {color} is false everywhere.",
+      "whyTrap": "In every conjugate pair exactly one cell is {d}: either all the blue cells are {d}, or all the orange ones are. A cell that sees both a blue cell and an orange cell will see a {d} either way, so it cannot be one."
+    },
+    "xChain": {
+      "name": "X-Chain",
+      "alt": "",
+      "pattern": "X-Chain on {d} from {s} to {e}: alternating strong and weak links.",
+      "why": "A strong link (only two places for {d} in a unit) means “if one is not {d}, the other is”. Following the chain from {s}: if it is not {d}, the next cell is, the one after is not… up to {e}, which is. So {s} or {e} is a {d}, and cells that see both ends lose {d}."
+    }
+  },
+  "lessons": {
+    "fullHouse": {
+      "idea": "A row, column or box has only one empty cell left.",
+      "spot": "Look for a unit with 8 digits already placed.",
+      "why": "Every unit contains the digits 1 to 9 exactly once, so the missing digit goes in the empty cell.",
+      "tip": "Check for this after every move: one digit often leads to another."
+    },
+    "hiddenSingle": {
+      "idea": "Within a unit, a digit has only one possible place, even if that cell has other candidates.",
+      "spot": "Pick a digit (say 7) and a box without a 7. Mentally cross out the rows and columns that already contain a 7: if only one cell is left, that’s it.",
+      "why": "The unit must contain the digit, and every other cell already “sees” it elsewhere.",
+      "tip": "Highlighting matching digits (tap a placed digit) makes this search instant."
+    },
+    "nakedSingle": {
+      "idea": "A cell has only one possible candidate left.",
+      "spot": "For a cell, look at its row, column and box: if 8 different digits are there, the 9th is the answer.",
+      "why": "Any other digit would create a duplicate.",
+      "tip": "With fast notes on, these are the cells showing a single note."
+    },
+    "pointing": {
+      "idea": "In a box, every possible place for a digit lies on the same row (or column). The digit “points” out of the box.",
+      "spot": "For a digit in a box, check whether its candidates fit on a single row or column.",
+      "why": "The box’s copy of the digit will be on that row, so the row cannot have a second one elsewhere.",
+      "tip": "Also known as a Pointing Pair or Pointing Triple. It is the most common elimination after singles."
+    },
+    "claiming": {
+      "idea": "The reverse of pointing: in a row (or column), every place for a digit lies in the same box.",
+      "spot": "For a digit in a row, check whether its candidates all fall inside one box.",
+      "why": "That box will receive the row’s copy of the digit, so its other cells cannot hold it.",
+      "tip": "Also called Claiming or Line/Box Reduction."
+    },
+    "nakedPair": {
+      "idea": "Two cells in the same unit have exactly the same two candidates, for example {3,8}.",
+      "spot": "Look for two cells with the same two notes in one row, column or box.",
+      "why": "One will be 3, the other 8. No other cell of the unit can hold 3 or 8, so remove them everywhere else in the unit.",
+      "tip": "The “same two digits in two cells” rule is the NAKED pair. The HIDDEN pair is its mirror image."
+    },
+    "hiddenPair": {
+      "idea": "Within a unit, two digits can only go in the same two cells, hidden among other candidates.",
+      "spot": "For each digit, count its places in the unit. If two digits share the same two cells and nothing else, it’s a hidden pair.",
+      "why": "Those two cells will be taken by those two digits, so their other candidates are false and can be removed (from those two cells only).",
+      "tip": "The difference from a naked pair: a naked pair cleans up the REST of the unit, a hidden pair cleans up the TWO cells themselves."
+    },
+    "nakedTriple": {
+      "idea": "Three cells in a unit whose candidates, combined, are just three digits. Each cell doesn’t need all three.",
+      "spot": "Example: {2,5}, {5,9}, {2,9} in the same row.",
+      "why": "Those three cells share those three digits, so remove them from the rest of the unit.",
+      "tip": "Harder to see than a pair, because no single cell has to show all three digits."
+    },
+    "hiddenTriple": {
+      "idea": "Three digits that can only go in the same three cells of a unit.",
+      "spot": "Count the places for each missing digit in the unit; look for three digits confined to the same three cells.",
+      "why": "Those three cells are reserved for them, so all their other candidates disappear.",
+      "tip": "Fairly rare and hard to spot by eye: the Learn tool finds it for you."
+    },
+    "xWing": {
+      "idea": "A digit has only two places in each of two rows, and those places line up in the same two columns (a rectangle).",
+      "spot": "For a digit, look for two rows where it appears only twice, at the four corners of a rectangle.",
+      "why": "The two rows will place the digit on opposite corners, so both columns already have their copy. Remove the digit from the rest of those columns.",
+      "tip": "It also works rotated by 90° (columns → rows)."
+    },
+    "skyscraper": {
+      "idea": "Two rows with only two places for a digit; on one side they line up (the base), on the other they don’t (the tops).",
+      "spot": "Like a “broken” X-Wing: one side of the rectangle is shifted.",
+      "why": "The two base cells cannot both be the digit, so at least one top is. Any cell that sees both tops loses the digit.",
+      "tip": "One of the single-digit patterns, along with the 2-String Kite."
+    },
+    "twoStringKite": {
+      "idea": "A row and a column each have only two places for a digit, and one end of each lies in the same box.",
+      "spot": "The two “strings” (row and column) meet in a box; their other ends form the tail of the kite.",
+      "why": "The two ends inside the box cannot both be the digit, so one of the two other ends is. The cell that sees both of those ends loses the digit.",
+      "tip": "Very elegant once you’ve seen it the first time."
+    },
+    "xyWing": {
+      "idea": "Three cells with two candidates each: a pivot {A,B} that sees two pincers {A,C} and {B,C}.",
+      "spot": "Find a cell {A,B}, then two cells it sees, each sharing one digit with it and a third digit C with each other.",
+      "why": "Whatever the pivot is, one pincer is C. Cells that see both pincers cannot be C.",
+      "tip": "Also called a Y-Wing."
+    },
+    "nakedQuad": {
+      "idea": "Four cells in a unit whose combined candidates are just four digits.",
+      "spot": "Same principle as naked pairs and triples, with four cells.",
+      "why": "The four digits are reserved for those four cells, so remove them from the rest of the unit.",
+      "tip": "Rare. When a unit has many empty cells, look for the complementary hidden quad."
+    },
+    "hiddenQuad": {
+      "idea": "Four digits confined to the same four cells of a unit.",
+      "spot": "Very hard to see by eye: count the places available to each digit.",
+      "why": "Those cells are reserved for those four digits, so their other candidates go.",
+      "tip": "A hidden quad often mirrors a naked subset in the remaining cells."
+    },
+    "swordfish": {
+      "idea": "An X-Wing with three rows: in three rows, a digit can only go in three columns.",
+      "spot": "For a digit, look for three rows with 2 or 3 places each, all within the same three columns.",
+      "why": "The three rows will place their digit in those three columns, one per column, so the columns lose the digit everywhere else.",
+      "tip": "It also exists in a column-based version."
+    },
+    "wWing": {
+      "idea": "Two identical cells {A,B} that don’t see each other, connected by a strong link on A (a unit where A has only two places, each seeing one of the cells).",
+      "spot": "Find two identical bivalue cells far apart, then a digit in a conjugate pair that “bridges” them.",
+      "why": "The two cells cannot both be A (the bridge forbids it), so one of them is B. Remove B from cells that see both.",
+      "tip": "Rarer than the XY-Wing, but powerful."
+    },
+    "uniqueRectangle": {
+      "idea": "Four cells forming a rectangle across two boxes, where three cells hold only {A,B} and the fourth has {A,B} plus others.",
+      "spot": "Look for three identical bivalue corners.",
+      "why": "If the 4th corner were A or B, you could swap A and B and the puzzle would have two solutions. A proper Sudoku has only one, so remove A and B from the 4th corner.",
+      "tip": "Only valid for puzzles with a unique solution (guaranteed here)."
+    },
+    "xyzWing": {
+      "idea": "Like an XY-Wing, but the pivot has three candidates {A,B,C} and the pincers are {A,C} and {B,C}.",
+      "spot": "The pivot sees both pincers; the shared digit C is the target.",
+      "why": "One of the three cells will be C. Only cells that see all three (in practice, in the pivot’s box) lose C.",
+      "tip": "The elimination zone is smaller than for an XY-Wing."
+    },
+    "simpleColoring": {
+      "idea": "Link the conjugate pairs of a digit (units where it has only two places) and colour them alternately.",
+      "spot": "Pick a digit and follow the chains of conjugate pairs, alternating two colours.",
+      "why": "One whole colour is true, the other false. If two cells of the same colour see each other, that colour is false. A cell that sees both colours loses the digit.",
+      "tip": "Grab two coloured pencils on paper: this is the technique that makes “impossible” puzzles approachable."
+    },
+    "jellyfish": {
+      "idea": "Swordfish’s big brother: four rows where a digit can only go in four columns.",
+      "spot": "Rarely visible by eye; look for highly constrained digits.",
+      "why": "The four rows fill the four columns, so the digit disappears from the rest of those columns.",
+      "tip": "Fish patterns grow with size: X-Wing (2), Swordfish (3), Jellyfish (4)."
+    },
+    "xChain": {
+      "idea": "A chain on a single digit, alternating strong links (only two places in a unit) and weak links (two cells that see each other).",
+      "spot": "Start from a conjugate pair and hop from strong link to weak link; the chain must start and end with a strong link.",
+      "why": "One of the two ends has to be the digit, so cells that see both ends lose it.",
+      "tip": "The Skyscraper and the 2-String Kite are three-link X-Chains."
+    }
+  },
+  "board": {
+    "value": "Row {r}, column {c}: {d}",
+    "given": "Row {r}, column {c}: {d} (given)",
+    "wrong": "Row {r}, column {c}: {d}, wrong",
+    "notes": "Row {r}, column {c}: empty, notes {notes}",
+    "empty": "Row {r}, column {c}: empty"
+  }
+}

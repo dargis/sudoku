@@ -1,9 +1,10 @@
 // Service worker : l'application fonctionne entièrement hors ligne.
-const VERSION = 'sudoku-v1.1.0';
+const VERSION = 'sudoku-v1.2.0';
 const ASSETS = [
-  './', 'index.html', 'manifest.webmanifest', 'src/styles.css', 'src/main.js', 'src/worker.js',
+  './', 'index.html', 'manifest.webmanifest', 'manifest.fr.webmanifest', 'src/i18n.js',
+  'locales/index.json', 'locales/en.json', 'locales/fr.json', 'src/styles.css', 'src/main.js', 'src/worker.js',
   'src/engine/core.js', 'src/engine/solver.js', 'src/engine/logic.js', 'src/engine/generator.js',
-  'src/game/game.js', 'src/ui/board.js', 'src/ui/icons.js', 'src/ui/feedback.js', 'src/ui/confetti.js', 'src/ui/store.js', 'src/learn/lessons.js',
+  'src/game/game.js', 'src/ui/board.js', 'src/ui/icons.js', 'src/ui/feedback.js', 'src/ui/confetti.js', 'src/ui/store.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
 ];
 self.addEventListener('install', (e) => {

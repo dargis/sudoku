@@ -9,11 +9,11 @@ import { rate, findTechnique, TECHNIQUES } from './logic.js';
  * 4 Swordfish/XYZ-Wing, 5 au-delà des techniques connues).
  */
 export const LEVELS = {
-  easy: { label: 'Facile', levels: [1], minClues: 38, maxClues: 44, maxSingleSteps: Infinity, icon: '●○○○○' },
-  medium: { label: 'Moyen', levels: [1], minClues: 28, maxClues: 34, icon: '●●○○○' },
-  hard: { label: 'Difficile', levels: [2], minClues: 24, maxClues: 32, icon: '●●●○○' },
-  expert: { label: 'Expert', levels: [3], minClues: 22, maxClues: 30, icon: '●●●●○' },
-  extreme: { label: 'Extrême', levels: [4, 5], minClues: 17, maxClues: 28, icon: '●●●●●' },
+  easy: { levels: [1], minClues: 38, maxClues: 44, maxSingleSteps: Infinity, icon: '●○○○○' },
+  medium: { levels: [1], minClues: 28, maxClues: 34, icon: '●●○○○' },
+  hard: { levels: [2], minClues: 24, maxClues: 32, icon: '●●●○○' },
+  expert: { levels: [3], minClues: 22, maxClues: 30, icon: '●●●●○' },
+  extreme: { levels: [4, 5], minClues: 17, maxClues: 28, icon: '●●●●●' },
 };
 export const LEVEL_KEYS = Object.keys(LEVELS);
 

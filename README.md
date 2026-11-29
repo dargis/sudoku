@@ -2,6 +2,7 @@
 
 Un Sudoku web élégant, rapide et complet, en JavaScript pur (aucune dépendance à l'exécution).
 Pensé d'abord pour le téléphone, il fonctionne aussi au clavier sur PC, s'installe comme une application (PWA) et se joue hors ligne.
+Disponible en **français** et en **anglais** (langue détectée automatiquement, sélecteur 🌐 en haut à droite, `?lang=en` ou `?lang=fr` dans l'URL).
 
 ## Fonctionnalités
 
@@ -22,7 +23,7 @@ Pensé d'abord pour le téléphone, il fonctionne aussi au clavier sur PC, s'ins
 
 **Mode Apprentissage** (bouton « Apprendre » ou touche L)
 - Après chaque coup, l'app détecte **toutes** les techniques applicables à la grille (22 techniques, des singletons aux chaînes X) et les affiche avec leur nombre d'occurrences.
-- **Montre-moi** : touche une technique pour la voir dans ta grille en 3 étapes : *Motif* (cases et candidats colorés, unités surlignées), *Raisonnement* (explication en français, liens forts et faibles animés pour les ailes et chaînes), *Conséquence* (éliminations en rouge, chiffre à placer en vert) sans rien modifier. Puis *Appliquer* (annulable) ou *Occurrence suivante*.
+- **Montre-moi** : touche une technique pour la voir dans ta grille en 3 étapes : *Motif* (cases et candidats colorés, unités surlignées), *Raisonnement* (explication dans la langue choisie, liens forts et faibles animés pour les ailes et chaînes), *Conséquence* (éliminations en rouge, chiffre à placer en vert) sans rien modifier. Puis *Appliquer* (annulable) ou *Occurrence suivante*.
 - **Je cherche** : choisis une technique présente et sélectionne toi-même les cases du motif ; l'app vérifie, donne des indices progressifs, puis montre la conséquence.
 - **Fiches de cours** pour chaque technique (principe, comment la repérer, pourquoi elle marche, astuce), suivi de **maîtrise** (étoiles) et **exercices ciblés** : une grille générée où la technique choisie est présente.
 - Techniques : Dernière case libre, Singleton caché, Singleton nu, Pointage, Réduction ligne/bloc, Paire/Triplet/Quadruplet nus et cachés, X-Wing, Swordfish, Jellyfish, Gratte-ciel (Skyscraper), Cerf-volant (2-String Kite), XY-Wing, XYZ-Wing, W-Wing, Rectangle unique, Coloriage simple, Chaîne X.
@@ -89,20 +90,32 @@ Adresse : https://dargis.github.io/sudoku/
 
 ```
 index.html              Structure des écrans (accueil, jeu, éditeur)
-manifest.webmanifest    PWA (installation sur l'écran d'accueil)
+manifest*.webmanifest   PWA (installation sur l'écran d'accueil), un par langue
+locales/                Textes de l'interface : index.json + un JSON par langue (en, fr)
 sw.js                   Service worker : fonctionnement hors ligne
 src/
   engine/core.js        Géométrie de la grille, candidats, utilitaires
   engine/solver.js      Solveur exhaustif (masques de bits + MRV) : unicité
   engine/logic.js       Solveur « humain » : 22 techniques nommées, expliquées, toutes occurrences
-  learn/lessons.js      Fiches de cours des techniques
   engine/generator.js   Génération calibrée par niveau, défi du jour, classement
   game/game.js          Modèle de partie (règles, notes, historique, indices)
   ui/board.js           Rendu de la grille et animations des cases
   ui/*.js               Icônes, sons/vibrations, confettis, stockage local
+  i18n.js               Traduction : t(), pluriels, formats Intl, détection de la langue
   main.js               Contrôleur de l'interface
   worker.js             Génération en arrière-plan (interface toujours fluide)
   styles.css            Design, thèmes, animations
 test/                   Tests unitaires (node --test)
 tools/                  Génération des icônes, build en un seul fichier
 ```
+
+## Adding a language
+
+All visible text lives in `locales/`: one JSON file per language with hierarchical keys (`home.newGame`, `tech.xWing.name`, `lessons.xWing.idea`…). English (`en.json`) is the reference and the fallback.
+
+1. **Copy** `locales/en.json` to `locales/<code>.json` (e.g. `es.json`) and translate the values. Keep the keys and the `{placeholders}` unchanged; plural values are objects (`{ "one": …, "other": … }`) and you may add any form your language needs (`few`, `many`…, as defined by `Intl.PluralRules`).
+2. **Declare** it in `locales/index.json`: `{ "code": "es", "name": "Español", "dir": "ltr" }` (`"rtl"` for right-to-left scripts). Optionally add `manifest.es.webmanifest` and list the new files in `sw.js` (`ASSETS`) for offline use.
+3. **Check** with `npm test`: the suite fails if a key is missing or extra, if placeholders differ from English, or if a value is empty. Then open `/?lang=es` to review the layout.
+
+*En bref (FR)* : copier `locales/en.json` vers `locales/<code>.json` et traduire les valeurs (sans toucher aux clés ni aux `{paramètres}`), déclarer la langue dans `locales/index.json` (plus, au besoin, un manifeste et les fichiers dans `sw.js`), puis lancer `npm test`, qui vérifie la parité des clés et des paramètres, et ouvrir `/?lang=<code>`.
+

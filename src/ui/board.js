@@ -1,5 +1,6 @@
 // Rendu de la grille (81 cases créées une seule fois, mises à jour par classes).
 import { rowOf, colOf, boxOf, bit, digitsOf, UNITS } from '../engine/core.js';
+import { t } from '../i18n.js';
 
 export function createBoard(el, onCell) {
   el.innerHTML = '';
@@ -90,10 +91,10 @@ export function renderBoard(cells, m) {
       n.className = k;
     }
     // Accessibilité.
-    let label = `Ligne ${rowOf(i) + 1}, colonne ${colOf(i) + 1}, `;
-    if (v) label += `${v}${given ? ' (donné)' : ''}${wrong ? ', erreur' : ''}`;
-    else if (notesMask || centerMask) label += `vide, notes ${digitsOf(notesMask | centerMask).join(' ')}`;
-    else label += 'vide';
+    const pos = { r: rowOf(i) + 1, c: colOf(i) + 1 };
+    const label = v ? t(given ? 'board.given' : wrong ? 'board.wrong' : 'board.value', { ...pos, d: v })
+      : notesMask || centerMask ? t('board.notes', { ...pos, notes: { $d: digitsOf(notesMask | centerMask) } })
+      : t('board.empty', pos);
     c.el.setAttribute('aria-label', label);
     c.el.setAttribute('aria-selected', i === sel ? 'true' : 'false');
   }

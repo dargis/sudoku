@@ -4,6 +4,8 @@ import { parseGrid, gridToString, PEERS, UNITS, findConflicts, computeCandidates
 import { solve, countSolutions, randomSolvedGrid } from '../src/engine/solver.js';
 import { rate, nextStep } from '../src/engine/logic.js';
 import { generate, LEVELS, LEVEL_KEYS, dailySeed, classify } from '../src/engine/generator.js';
+import { tm } from '../src/i18n.js';
+import { eachLanguage, assertRendered } from './locales.js';
 
 // Grille classique (solution unique connue).
 const P = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
@@ -72,23 +74,25 @@ test('solveur logique : Inkala dépasse les techniques connues', () => {
   assert.equal(r.maxLevel, 5);
 });
 
-test('chaque étape logique est cohérente avec la solution', () => {
+test('chaque étape logique est cohérente avec la solution', async () => {
+  const steps = [];
   const g = generate('expert', { seed: 7 });
   const vals = g.puzzle.slice();
   const cands = computeCandidates(vals);
   for (let k = 0; k < 300; k++) {
     const s = nextStep(vals, cands);
     if (!s) break;
-    if (s.place) assert.equal(s.place.digit, g.solution[s.place.cell], s.name);
-    for (const e of s.eliminations) assert.notEqual(e.digit, g.solution[e.cell], `${s.name} élimine à tort`);
-    assert.ok(s.text.length > 10);
+    if (s.place) assert.equal(s.place.digit, g.solution[s.place.cell], s.technique);
+    for (const e of s.eliminations) assert.notEqual(e.digit, g.solution[e.cell], `${s.technique} élimine à tort`);
+    steps.push(s);
     if (s.place) { vals[s.place.cell] = s.place.digit; cands[s.place.cell] = 0; for (const p of PEERS[s.place.cell]) cands[p] &= ~(1 << (s.place.digit - 1)); }
     for (const e of s.eliminations) cands[e.cell] &= ~(1 << (e.digit - 1));
   }
+  await eachLanguage(() => { for (const s of steps) { assertRendered(assert, tm(s.text), s.technique); assertRendered(assert, tm(s.pattern), s.technique); } });
 });
 
 for (const key of LEVEL_KEYS) {
-  test(`générateur : niveau ${LEVELS[key].label} (unicité + calibrage)`, () => {
+  test(`générateur : niveau ${key} (unicité + calibrage)`, () => {
     for (let k = 0; k < 4; k++) {
       const g = generate(key, { seed: 1000 + k });
       assert.equal(countSolutions(g.puzzle), 1);
