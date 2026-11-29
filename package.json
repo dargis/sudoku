@@ -1,0 +1,15 @@
+{
+  "name": "sudoku",
+  "version": "1.0.0",
+  "description": "Sudoku : application web Sudoku premium (PWA)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node tools/build.mjs",
+    "serve": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1"
+  },
+  "type": "module"
+}

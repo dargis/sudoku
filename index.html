@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Sudoku</title>
+  <meta name="description" content="Sudoku : un Sudoku élégant, gratuit et hors ligne. Cinq niveaux, notes, indices expliqués, défi du jour.">
+  <meta name="theme-color" content="#f4f5fb" id="meta-theme">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sudoku">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="app" data-screen="home">
+
+    <!-- ============ ACCUEIL ============ -->
+    <section class="screen screen-home" id="screen-home" aria-labelledby="home-title">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1 id="home-title"><strong>Sudoku</strong></h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" data-action="open-stats" aria-label="Statistiques" data-icon="chart"></button>
+          <button class="icon-btn" data-action="open-settings" aria-label="Réglages" data-icon="settings"></button>
+        </div>
+      </header>
+
+      <div class="home-body">
+        <button class="card card-continue" id="continue-card" data-action="continue" hidden>
+          <span class="card-kicker">Partie en cours</span>
+          <span class="card-title" id="continue-title">Moyen</span>
+          <span class="card-meta" id="continue-meta">04:12 · 35 %</span>
+          <span class="progress"><span class="progress-bar" id="continue-progress"></span></span>
+          <span class="card-cta" data-icon="play">Continuer</span>
+        </button>
+
+        <div class="card card-daily" id="daily-card">
+          <div class="daily-head">
+            <span class="card-kicker">Défi du jour</span>
+            <span class="daily-date" id="daily-date"></span>
+          </div>
+          <div class="daily-body">
+            <div class="daily-cal" aria-hidden="true"><span id="daily-day">29</span><small id="daily-month">nov.</small></div>
+            <div class="daily-info">
+              <span class="card-title" id="daily-level">Difficile</span>
+              <span class="card-meta" id="daily-meta">Même grille pour tous aujourd'hui</span>
+            </div>
+            <button class="btn btn-ghost" data-action="daily" id="daily-btn">Jouer</button>
+          </div>
+        </div>
+
+        <h2 class="section-title">Nouvelle partie</h2>
+        <div class="levels" role="radiogroup" aria-label="Niveau de difficulté" id="levels"></div>
+        <button class="btn btn-primary btn-wide" data-action="new-game" id="new-game-btn">
+          <span data-icon="sparkle"></span> Générer une grille
+        </button>
+
+        <button class="card card-editor" data-action="open-editor">
+          <span class="card-icon" data-icon="edit"></span>
+          <span class="card-text">
+            <span class="card-title">Saisir une grille existante</span>
+            <span class="card-meta">Recopie un Sudoku de ton journal, valide-le et joue</span>
+          </span>
+          <span class="chev" data-icon="chevron"></span>
+        </button>
+
+        <p class="home-foot">Astuce : installe l'app sur ton écran d'accueil pour jouer hors ligne.</p>
+      </div>
+    </section>
+
+    <!-- ============ JEU ============ -->
+    <section class="screen screen-game" id="screen-game" aria-label="Partie">
+      <header class="topbar topbar-game">
+        <button class="icon-btn" data-action="home" aria-label="Accueil" data-icon="back"></button>
+        <div class="game-title">
+          <span id="game-level">Moyen</span>
+          <span class="game-sub" id="game-sub">Partie classique</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" data-action="game-menu" aria-label="Plus d'options" data-icon="more"></button>
+          <button class="icon-btn" data-action="open-settings" aria-label="Réglages" data-icon="settings"></button>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <div class="board-col">
+          <div class="statusbar">
+            <div class="stat" id="mistakes-wrap" aria-live="polite">
+              <span class="stat-label">Erreurs</span>
+              <span class="mistakes" id="mistakes"></span>
+            </div>
+            <div class="stat stat-hints">
+              <span class="stat-label">Indices</span>
+              <span class="stat-value" id="hints-used">0</span>
+            </div>
+            <button class="timer" id="timer-btn" data-action="pause" aria-label="Mettre en pause">
+              <span class="timer-value" id="timer">00:00</span>
+              <span class="timer-icon" data-icon="pause"></span>
+            </button>
+          </div>
+
+          <div class="board-wrap">
+            <div class="board" id="board" role="grid" aria-label="Grille de Sudoku" tabindex="0"></div>
+            <div class="pause-overlay" id="pause-overlay" hidden>
+              <button class="pause-play" data-action="resume" aria-label="Reprendre" data-icon="play"></button>
+              <p class="pause-title">Pause</p>
+              <p class="pause-meta" id="pause-meta"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-col">
+          <div class="modebar" role="radiogroup" aria-label="Mode de saisie">
+            <button class="mode" role="radio" data-mode="pen" aria-checked="true"><span data-icon="pen"></span><span>Stylo</span></button>
+            <button class="mode" role="radio" data-mode="corner" aria-checked="false" aria-label="Notes positionnelles (coin)"><span data-icon="corner"></span><span><span class="long">Notes </span>coin</span></button>
+            <button class="mode" role="radio" data-mode="center" aria-checked="false" aria-label="Notes centrales"><span data-icon="center"></span><span><span class="long">Notes </span>centre</span></button>
+          </div>
+
+          <div class="toolbar">
+            <button class="tool" data-action="undo" id="undo-btn" aria-label="Annuler"><span data-icon="undo"></span><span>Annuler</span></button>
+            <button class="tool" data-action="redo" id="redo-btn" aria-label="Rétablir"><span data-icon="redo"></span><span>Rétablir</span></button>
+            <button class="tool" data-action="erase" aria-label="Effacer"><span data-icon="eraser"></span><span>Effacer</span></button>
+            <button class="tool" data-action="fast-notes" aria-label="Notes rapides"><span data-icon="bolt"></span><span>Notes rapides</span></button>
+            <button class="tool" data-action="hint" aria-label="Indice"><span data-icon="bulb"></span><span>Indice</span></button>
+          </div>
+
+          <div class="numpad" id="numpad" aria-label="Pavé numérique"></div>
+          <p class="kbd-help">Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · Espace pause</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ÉDITEUR ============ -->
+    <section class="screen screen-editor" id="screen-editor" aria-label="Éditeur de grille">
+      <header class="topbar topbar-game">
+        <button class="icon-btn" data-action="home" aria-label="Accueil" data-icon="back"></button>
+        <div class="game-title">
+          <span>Éditeur</span>
+          <span class="game-sub">Saisis les chiffres de départ</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" data-action="editor-paste" aria-label="Coller une grille" data-icon="paste"></button>
+        </div>
+      </header>
+      <div class="game-layout">
+        <div class="board-col">
+          <div class="editor-status" id="editor-status" aria-live="polite">
+            <span class="badge" id="editor-badge">0 indice</span>
+            <span id="editor-msg">Touche une case puis un chiffre.</span>
+          </div>
+          <div class="board-wrap">
+            <div class="board board-editor" id="editor-board" role="grid" aria-label="Grille à saisir" tabindex="0"></div>
+          </div>
+        </div>
+        <div class="controls-col">
+          <div class="numpad" id="editor-numpad"></div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost" data-action="editor-clear"><span data-icon="trash"></span> Tout effacer</button>
+            <button class="btn btn-ghost" data-action="editor-erase"><span data-icon="eraser"></span> Effacer la case</button>
+            <button class="btn btn-ghost" data-action="editor-validate"><span data-icon="check"></span> Valider</button>
+            <button class="btn btn-ghost" data-action="editor-solve"><span data-icon="eye"></span> Voir la solution</button>
+            <button class="btn btn-primary btn-wide" data-action="editor-play" id="editor-play"><span data-icon="play"></span> Jouer cette grille</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FENÊTRES ============ -->
+    <div class="scrim" id="scrim" hidden></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-content" id="sheet-content"></div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+    <div class="loading" id="loading" hidden>
+      <div class="loading-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p>Génération d'une grille unique…</p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+// Modèle de partie : état, règles, historique (annuler/rétablir), indices.
+// Pur JavaScript, sans DOM : entièrement testable.
+import { PEERS, UNITS, rowOf, colOf, boxOf, bit, popcount, computeCandidates, cellName } from '../engine/core.js';
+import { nextStep, applyStep } from '../engine/logic.js';
+
+export const DEFAULT_MAX_MISTAKES = 3;
+const HISTORY_LIMIT = 1000;
+
+export class Game {
+  /**
+   * @param {{puzzle:number[], solution:number[], level:string, mode?:string, maxMistakes?:number, id?:string, label?:string}} init
+   */
+  constructor({ puzzle, solution, level, mode = 'classic', maxMistakes = DEFAULT_MAX_MISTAKES, id = null, label = '' }) {
+    this.id = id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    this.mode = mode;
+    this.level = level;
+    this.label = label;
+    this.puzzle = puzzle.slice();
+    this.solution = solution.slice();
+    this.values = puzzle.slice();
+    this.corner = new Array(81).fill(0); // notes positionnelles (petite grille 3x3)
+    this.center = new Array(81).fill(0); // notes centrales
+    this.mistakes = 0;
+    this.maxMistakes = maxMistakes; // 0 = illimité (mode zen)
+    this.hintsUsed = 0;
+    this.elapsed = 0; // ms
+    this.status = 'playing'; // playing | won | lost
+    this.history = [];
+    this.future = [];
+    this.secondChances = 0;
+  }
+
+  // ---------- Requêtes ----------
+  isGiven(i) { return this.puzzle[i] !== 0; }
+  isWrong(i) { return this.values[i] !== 0 && this.values[i] !== this.solution[i]; }
+  isSolved() { return this.values.every((v, i) => v === this.solution[i]); }
+  /** Nombre de chiffres d correctement placés. */
+  countOf(d) { let n = 0; for (let i = 0; i < 81; i++) if (this.values[i] === d && !this.isWrong(i)) n++; return n; }
+  remaining(d) { return 9 - this.countOf(d); }
+  progress() {
+    const empty = this.puzzle.filter((v) => !v).length;
+    const filled = this.values.filter((v, i) => !this.puzzle[i] && v && v === this.solution[i]).length;
+    return empty ? filled / empty : 1;
+  }
+
+  // ---------- Historique ----------
+  snapshot() { return { v: this.values.slice(), c: this.corner.slice(), m: this.center.slice() }; }
+  restore(s) { this.values = s.v.slice(); this.corner = s.c.slice(); this.center = s.m.slice(); }
+  record() {
+    this.history.push(this.snapshot());
+    if (this.history.length > HISTORY_LIMIT) this.history.shift();
+    this.future = [];
+  }
+  canUndo() { return this.history.length > 0 && this.status === 'playing'; }
+  canRedo() { return this.future.length > 0 && this.status === 'playing'; }
+  undo() {
+    if (!this.canUndo()) return false;
+    this.future.push(this.snapshot());
+    this.restore(this.history.pop());
+    return true;
+  }
+  redo() {
+    if (!this.canRedo()) return false;
+    this.history.push(this.snapshot());
+    this.restore(this.future.pop());
+    return true;
+  }
+
+  // ---------- Actions ----------
+  /**
+   * Pose un chiffre. Renvoie un résultat décrivant ce qui s'est passé (pour l'interface).
+   * @returns {{type:'ignored'|'placed'|'mistake'|'cleared', cell:number, digit:number, completed?:number[], won?:boolean, lost?:boolean}}
+   */
+  place(i, d, { autoRemoveNotes = true } = {}) {
+    if (this.status !== 'playing' || this.isGiven(i)) return { type: 'ignored', cell: i, digit: d };
+    if (this.values[i] === d) {
+      // Re-taper le même chiffre l'efface (comportement habituel).
+      if (this.isWrong(i)) return this.erase(i);
+      return { type: 'ignored', cell: i, digit: d };
+    }
+    if (this.values[i] && !this.isWrong(i)) return { type: 'ignored', cell: i, digit: d }; // case correcte : verrouillée
+    this.record();
+    this.values[i] = d;
+    this.corner[i] = 0;
+    this.center[i] = 0;
+    if (d !== this.solution[i]) {
+      this.mistakes++;
+      const lost = this.maxMistakes > 0 && this.mistakes >= this.maxMistakes;
+      if (lost) this.status = 'lost';
+      return { type: 'mistake', cell: i, digit: d, lost };
+    }
+    if (autoRemoveNotes) {
+      for (const p of PEERS[i]) { this.corner[p] &= ~bit(d); this.center[p] &= ~bit(d); }
+    }
+    const completed = this.completedUnitsAt(i);
+    const won = this.isSolved();
+    if (won) this.status = 'won';
+    return { type: 'placed', cell: i, digit: d, completed, won };
+  }
+
+  /** Unités (0..26) complètes et correctes contenant la case i. */
+  completedUnitsAt(i) {
+    const out = [];
+    for (const u of [rowOf(i), 9 + colOf(i), 18 + boxOf(i)]) {
+      if (UNITS[u].every((c) => this.values[c] === this.solution[c])) out.push(u);
+    }
+    return out;
+  }
+
+  /** Bascule une note. kind = 'corner' | 'center'. */
+  toggleNote(i, d, kind = 'corner') {
+    if (this.status !== 'playing' || this.values[i]) return false;
+    this.record();
+    const arr = kind === 'center' ? this.center : this.corner;
+    arr[i] ^= bit(d);
+    return true;
+  }
+
+  erase(i) {
+    if (this.status !== 'playing' || this.isGiven(i)) return { type: 'ignored', cell: i };
+    if (this.values[i] && !this.isWrong(i)) return { type: 'ignored', cell: i };
+    if (!this.values[i] && !this.corner[i] && !this.center[i]) return { type: 'ignored', cell: i };
+    this.record();
+    this.values[i] = 0;
+    this.corner[i] = 0;
+    this.center[i] = 0;
+    return { type: 'cleared', cell: i };
+  }
+
+  /** Notes rapides : remplit toutes les notes positionnelles possibles. */
+  fastNotes() {
+    if (this.status !== 'playing') return 0;
+    const vals = this.values.map((v, i) => (this.isWrong(i) ? 0 : v));
+    const cands = computeCandidates(vals);
+    let changed = 0;
+    const next = this.corner.slice();
+    for (let i = 0; i < 81; i++) {
+      if (this.values[i]) continue;
+      if (next[i] !== cands[i]) { next[i] = cands[i]; changed++; }
+    }
+    if (!changed) return 0;
+    this.record();
+    this.corner = next;
+    return changed;
+  }
+
+  clearAllNotes() {
+    if (!this.corner.some(Boolean) && !this.center.some(Boolean)) return false;
+    this.record();
+    this.corner.fill(0);
+    this.center.fill(0);
+    return true;
+  }
+
+  /** Reprend après une défaite : remet une erreur de marge. */
+  secondChance() {
+    if (this.status !== 'lost') return false;
+    this.status = 'playing';
+    this.mistakes = this.maxMistakes - 1;
+    this.secondChances++;
+    return true;
+  }
+
+  restart() {
+    this.values = this.puzzle.slice();
+    this.corner.fill(0);
+    this.center.fill(0);
+    this.mistakes = 0;
+    this.hintsUsed = 0;
+    this.elapsed = 0;
+    this.status = 'playing';
+    this.history = [];
+    this.future = [];
+  }
+
+  // ---------- Indices ----------
+  /**
+   * Calcule un indice expliqué.
+   * @returns {{kind:'error', cell:number, text:string} | {kind:'step', step:object, reveal:{cell:number,digit:number}|null, notesAffected:boolean} | {kind:'reveal', reveal:{cell:number,digit:number}, text:string} | null}
+   */
+  hint() {
+    if (this.status !== 'playing') return null;
+    const wrong = [];
+    for (let i = 0; i < 81; i++) if (this.isWrong(i)) wrong.push(i);
+    if (wrong.length) {
+      return { kind: 'error', cell: wrong[0], text: `La case ${cellName(wrong[0])} contient un chiffre erroné. Efface-le avant de continuer.` };
+    }
+    // Si une note contredit la solution, on le signale.
+    for (let i = 0; i < 81; i++) {
+      if (this.values[i]) continue;
+      const notes = this.corner[i] | this.center[i];
+      if (notes && !(notes & bit(this.solution[i]))) {
+        return { kind: 'error', cell: i, text: `Les notes de ${cellName(i)} excluent le bon chiffre. Vérifie tes déductions dans cette case.` };
+      }
+    }
+    const vals = this.values.slice();
+    const cands = computeCandidates(vals);
+    const s = nextStep(vals, cands);
+    if (!s) {
+      const cell = this.bestRevealCell(cands);
+      return { kind: 'reveal', reveal: { cell, digit: this.solution[cell] },
+        text: `Aucune technique classique ne débloque la grille à ce stade. Je peux révéler la case ${cellName(cell)}.` };
+    }
+    if (s.place) return { kind: 'step', step: s, reveal: s.place, notesAffected: false };
+    // Élimination : on cherche la prochaine case qu'elle permet de remplir.
+    const v2 = vals.slice(), c2 = cands.slice();
+    applyStep(v2, c2, s);
+    let reveal = null;
+    for (let k = 0; k < 200 && !reveal; k++) {
+      const n = nextStep(v2, c2);
+      if (!n) break;
+      if (n.place) reveal = n.place;
+      else applyStep(v2, c2, n);
+    }
+    if (!reveal) { const cell = this.bestRevealCell(cands); reveal = { cell, digit: this.solution[cell] }; }
+    const notesAffected = s.eliminations.some(({ cell, digit }) => (this.corner[cell] | this.center[cell]) & bit(digit));
+    return { kind: 'step', step: s, reveal, notesAffected };
+  }
+
+  bestRevealCell(cands) {
+    let best = -1, n = 10;
+    for (let i = 0; i < 81; i++) {
+      if (this.values[i]) continue;
+      const k = popcount(cands[i]);
+      if (k < n) { n = k; best = i; }
+    }
+    return best;
+  }
+
+  /** Applique les éliminations d'un indice dans les notes du joueur. */
+  applyEliminations(step) {
+    this.record();
+    for (const { cell, digit } of step.eliminations) { this.corner[cell] &= ~bit(digit); this.center[cell] &= ~bit(digit); }
+    this.hintsUsed++;
+  }
+  /** Révèle (pose) un chiffre au titre d'un indice. */
+  reveal({ cell, digit }, opts) {
+    this.hintsUsed++;
+    return this.place(cell, digit, opts);
+  }
+
+  // ---------- Sérialisation ----------
+  toJSON() {
+    return {
+      v: 2, id: this.id, mode: this.mode, level: this.level, label: this.label,
+      puzzle: this.puzzle, solution: this.solution, values: this.values, corner: this.corner, center: this.center,
+      mistakes: this.mistakes, maxMistakes: this.maxMistakes, hintsUsed: this.hintsUsed, elapsed: this.elapsed,
+      status: this.status, history: this.history.slice(-200), future: this.future.slice(-200), secondChances: this.secondChances,
+    };
+  }
+  static fromJSON(o) {
+    const g = new Game(o);
+    for (const k of ['values', 'corner', 'center', 'mistakes', 'hintsUsed', 'elapsed', 'status', 'history', 'future', 'secondChances']) {
+      if (o[k] !== undefined) g[k] = Array.isArray(o[k]) ? o[k].slice() : o[k];
+    }
+    return g;
+  }
+}
+
