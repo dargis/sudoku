@@ -20,6 +20,14 @@ Pensé d'abord pour le téléphone, il fonctionne aussi au clavier sur PC, s'ins
 - **Défi du jour** : la même grille pour tout le monde à une date donnée, avec série de jours consécutifs.
 - **Statistiques** par niveau : parties, victoires, taux, meilleur temps, temps moyen, parties sans erreur, séries.
 
+**Mode Apprentissage** (bouton « Apprendre » ou touche L)
+- Après chaque coup, l'app détecte **toutes** les techniques applicables à la grille (22 techniques, des singletons aux chaînes X) et les affiche avec leur nombre d'occurrences.
+- **Montre-moi** : touche une technique pour la voir dans ta grille en 3 étapes : *Motif* (cases et candidats colorés, unités surlignées), *Raisonnement* (explication en français, liens forts et faibles animés pour les ailes et chaînes), *Conséquence* (éliminations en rouge, chiffre à placer en vert) sans rien modifier. Puis *Appliquer* (annulable) ou *Occurrence suivante*.
+- **Je cherche** : choisis une technique présente et sélectionne toi-même les cases du motif ; l'app vérifie, donne des indices progressifs, puis montre la conséquence.
+- **Fiches de cours** pour chaque technique (principe, comment la repérer, pourquoi elle marche, astuce), suivi de **maîtrise** (étoiles) et **exercices ciblés** : une grille générée où la technique choisie est présente.
+- Techniques : Dernière case libre, Singleton caché, Singleton nu, Pointage, Réduction ligne/bloc, Paire/Triplet/Quadruplet nus et cachés, X-Wing, Swordfish, Jellyfish, Gratte-ciel (Skyscraper), Cerf-volant (2-String Kite), XY-Wing, XYZ-Wing, W-Wing, Rectangle unique, Coloriage simple, Chaîne X.
+- Sources de référence : [SudokuWiki](https://www.sudokuwiki.org/), [HoDoKu](https://hodoku.sourceforge.net/en/tech_sdp.php), [Sudopedia](https://sudopedia.sudocue.net/index.php/Solving_technique).
+
 **Éditeur de grille**
 - Saisir à la main une grille existante (journal, livre…) ou la coller (81 caractères, `0` ou `.` pour les cases vides).
 - Validation : conflits, aucune solution, solutions multiples, moins de 17 indices ; sinon niveau estimé et techniques requises.
@@ -43,6 +51,7 @@ Pensé d'abord pour le téléphone, il fonctionne aussi au clavier sur PC, s'ins
 | N | Changer de mode (stylo → coin → centre) |
 | F | Notes rapides |
 | H | Indice |
+| L | Mode Apprentissage |
 | Ctrl+Z / Ctrl+Y | Annuler / rétablir |
 | Espace ou P | Pause |
 | Échap | Fermer / désélectionner |
@@ -66,13 +75,13 @@ Pour jouer depuis le téléphone sur le même Wi-Fi : http://ADRESSE-IP-DU-PC:80
 npm install
 npm test
 ```
-27 tests unitaires couvrent le solveur, l'unicité, le calibrage des 5 niveaux, la cohérence de chaque déduction logique avec la solution, les règles de jeu (erreurs, notes, annuler/rétablir, victoire, indices) et la sauvegarde.
+53 tests unitaires couvrent chacune des 22 techniques (déductions vérifiées contre la solution), la détection globale (< 100 ms), le solveur, l'unicité, le calibrage des 5 niveaux, la cohérence de chaque déduction logique avec la solution, les règles de jeu (erreurs, notes, annuler/rétablir, victoire, indices) et la sauvegarde.
 
 ## Publier (GitHub Pages)
 
 L'application est 100 % statique et prête pour GitHub Pages :
 Settings → Pages → *Deploy from a branch* → `main` / `/ (root)`.
-L'adresse sera `https://dargis.github.io/sudoku/`. (Pages sur un dépôt privé demande un compte GitHub payant ; sur un dépôt public c'est gratuit.)
+Adresse : https://dargis.github.io/sudoku/
 
 `npm run build` produit aussi `dist/sudoku.html`, une version **en un seul fichier** (tout est intégré) qu'on peut héberger n'importe où ou ouvrir directement.
 
@@ -85,7 +94,8 @@ sw.js                   Service worker : fonctionnement hors ligne
 src/
   engine/core.js        Géométrie de la grille, candidats, utilitaires
   engine/solver.js      Solveur exhaustif (masques de bits + MRV) : unicité
-  engine/logic.js       Solveur « humain » : 14 techniques nommées et expliquées
+  engine/logic.js       Solveur « humain » : 22 techniques nommées, expliquées, toutes occurrences
+  learn/lessons.js      Fiches de cours des techniques
   engine/generator.js   Génération calibrée par niveau, défi du jour, classement
   game/game.js          Modèle de partie (règles, notes, historique, indices)
   ui/board.js           Rendu de la grille et animations des cases

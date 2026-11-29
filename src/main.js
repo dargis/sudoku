@@ -1,8 +1,9 @@
 // Sudoku : contrôleur principal de l'interface.
 import { PEERS, UNITS, rowOf, colOf, bit, parseGrid, gridToString, findConflicts, cellName } from './engine/core.js';
 import { solve } from './engine/solver.js';
-import { TECHNIQUES } from './engine/logic.js';
-import { generate, LEVELS, LEVEL_KEYS, dailySeed, dailyLevel, classify } from './engine/generator.js';
+import { TECHNIQUES, TECHNIQUE_KEYS, findAll, consequenceText } from './engine/logic.js';
+import { LESSONS, LEVEL_NAMES } from './learn/lessons.js';
+import { generate, generateExercise, LEVELS, LEVEL_KEYS, dailySeed, dailyLevel, classify } from './engine/generator.js';
 import { Game, DEFAULT_MAX_MISTAKES } from './game/game.js';
 import { createBoard, renderBoard, animateCells } from './ui/board.js';
 import { icon, hydrateIcons } from './ui/icons.js';
@@ -28,6 +29,7 @@ const S = {
   editor: { values: new Array(81).fill(0), selected: 0, showSolution: false, solution: null, verdict: null },
   lastTick: 0,
   sheetClose: null,
+  learn: { on: false, view: 'list', mode: 'show', tech: null, idx: 0, step: 1, picked: new Set(), hintLevel: 0, key: '', res: {}, vals: null, cands: null },
 };
 S.level = S.settings.lastLevel in LEVELS ? S.settings.lastLevel : 'medium';
 
@@ -128,8 +130,9 @@ function renderHome() {
 
 // ---------------------------------------------------------------- Génération
 let worker = null, workerOk = true, reqId = 0;
-function generateAsync(level, seed) {
+function generateAsync(level, seed, exercise = null) {
   const fallback = () => new Promise((res) => setTimeout(() => {
+    if (exercise) { res(generateExercise(exercise, { seed }) || { failed: true }); return; }
     const g = generate(level, { seed });
     res({ puzzle: g.puzzle, solution: g.solution, level: g.level });
   }, 30));
@@ -144,7 +147,7 @@ function generateAsync(level, seed) {
     const cleanup = () => { worker?.removeEventListener('message', onMsg); worker?.removeEventListener('error', onErr); };
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
-    worker.postMessage({ id, level, seed });
+    worker.postMessage({ id, level, seed, exercise });
   });
 }
 
@@ -167,7 +170,8 @@ function startGame(game, { fresh = true } = {}) {
   S.hint = null;
   S.paused = false;
   S.mode = 'pen';
-  if (fresh) store.recordStart(game.level);
+  if (fresh && game.mode !== 'exercise') store.recordStart(game.level);
+  S.learn.view = 'list'; S.learn.key = '';
   persist();
   show('game');
   if (fresh && !reducedMotion()) {
@@ -203,6 +207,7 @@ function persist() {
 // ---------------------------------------------------------------- Rendu du jeu
 let gameCells = [];
 function hintModel() {
+  if (S.learn.on && S.game) { const lm = learnModel(); if (lm) return lm; }
   const h = S.hint;
   if (!h) return null;
   if (h.kind === 'error') return { focus: [h.cell] };
@@ -214,8 +219,8 @@ function hintModel() {
     elimMap.get(cell).add(digit);
   }
   return {
-    focus: s.highlight,
-    unitCells: s.unit != null ? UNITS[s.unit] : null,
+    focus: s.cells,
+    unitCells: s.units.length ? [...new Set(s.units.flatMap((u) => UNITS[u]))] : null,
     elim: new Set(elimMap.keys()),
     elimMap,
     reveal: h.showReveal || s.place ? h.reveal.cell : -1,
@@ -224,6 +229,8 @@ function hintModel() {
 
 function currentDigit() {
   const g = S.game;
+  const ls = currentLearnStep();
+  if (ls && S.learn.view === 'lesson' && ls.digit) return ls.digit;
   if (S.locked) return S.locked;
   if (S.selected >= 0 && g.values[S.selected] && !g.isWrong(S.selected)) return g.values[S.selected];
   return 0;
@@ -233,13 +240,15 @@ function renderGame() {
   const g = S.game;
   if (!g) return;
   const lvl = LEVELS[g.level]?.label || '';
-  $('#game-level').textContent = g.mode === 'custom' ? 'Grille personnalisée' : lvl;
-  $('#game-sub').textContent = g.mode === 'daily' ? `Défi du jour · ${lvl}` : g.mode === 'custom' ? `Niveau estimé : ${lvl}` : 'Partie classique';
+  $('#game-level').textContent = g.mode === 'custom' ? 'Grille personnalisée' : g.mode === 'exercise' ? 'Exercice' : lvl;
+  $('#game-sub').textContent = g.mode === 'daily' ? `Défi du jour · ${lvl}` : g.mode === 'custom' ? `Niveau estimé : ${lvl}` : g.mode === 'exercise' ? `Technique : ${TECHNIQUES[g.label]?.name || ''}` : 'Partie classique';
+  renderLearnStrip();
   renderBoard(gameCells, {
     values: g.values, isGiven: (i) => g.isGiven(i), isWrong: (i) => g.isWrong(i),
     corner: g.corner, center: g.center, selected: S.selected, digit: currentDigit(),
     settings: S.settings, hint: hintModel(),
   });
+  drawLinks();
   // Erreurs.
   const mw = $('#mistakes');
   if (g.maxMistakes > 0) {
@@ -277,6 +286,7 @@ function canPlay() { return S.game && S.game.status === 'playing' && !S.paused; 
 
 function selectCell(i) {
   if (!canPlay()) return;
+  if (S.learn.on && S.learn.view === 'find') { togglePick(i); return; }
   S.selected = i;
   if (S.settings.digitFirst && S.locked) applyDigit(i, S.locked);
   else { feedback.tap(); renderGame(); }
@@ -297,6 +307,7 @@ function onDigit(d, mode = S.mode) {
 function applyDigit(i, d, mode = S.mode) {
   const g = S.game;
   clearHint();
+  learnAfterMove();
   if (mode === 'pen') {
     const r = g.place(i, d, { autoRemoveNotes: S.settings.autoRemoveNotes });
     handlePlace(r);
@@ -417,7 +428,8 @@ window.addEventListener('pagehide', persist);
 function onWin() {
   const g = S.game;
   S.selected = -1;
-  const { record, stats } = store.recordEnd(g, true);
+  const { record, stats } = g.mode === 'exercise' ? { record: false, stats: store.loadStats() } : store.recordEnd(g, true);
+  stats.levels[g.level] ||= { best: null, streak: 0, won: 0 };
   store.remove('game');
   const st = stats.levels[g.level];
   renderGame();
@@ -478,6 +490,7 @@ function onLose() {
 
 // ---------------------------------------------------------------- Indices
 function clearHint() {
+  learnAfterMove();
   if (!S.hint) return;
   S.hint = null;
   if ($('#sheet').dataset.kind === 'hint') closeSheet();
@@ -527,12 +540,351 @@ function showHint() {
   });
 }
 
+// ---------------------------------------------------------------- Apprentissage
+// Détection de toutes les techniques applicables, leçons pas à pas sur la grille,
+// « Trouve-le toi-même », fiches de cours, maîtrise et exercices ciblés.
+const L = S.learn;
+
+function loadMastery() { return store.load('learn', {}); }
+function bumpMastery(tech, field) {
+  const m = loadMastery();
+  m[tech] ||= { seen: 0, applied: 0, found: 0 };
+  m[tech][field]++;
+  store.save('learn', m);
+}
+function stars(tech, m = loadMastery()) {
+  const f = m[tech]?.found || 0;
+  const n = f >= 6 ? 3 : f >= 3 ? 2 : f >= 1 ? 1 : 0;
+  return `<span class="stars" aria-label="Maîtrise ${n} sur 3">${[0, 1, 2].map((k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+
+/** Met à jour l'analyse si la grille a changé (mise en cache). */
+function learnData() {
+  const g = S.game;
+  const key = g.values.join('') + '|' + g.corner.join(',');
+  if (key !== L.key) {
+    const { vals, cands } = g.learningCandidates();
+    L.vals = vals; L.cands = cands;
+    L.res = findAll(vals, cands, { maxPer: 12 });
+    L.key = key;
+  }
+  return L.res;
+}
+function currentLearnStep() {
+  if (!L.on || !S.game || !L.tech) return null;
+  const list = learnData()[L.tech];
+  return list?.[Math.min(L.idx, list.length - 1)] || null;
+}
+
+function learnModel() {
+  if (!L.on || S.paused) return null;
+  learnData();
+  const ghost = L.cands;
+  if (L.view === 'find') {
+    const occ = (L.res[L.tech] || [])[0];
+    const m = { ghost, picked: L.picked };
+    if (occ && L.hintLevel >= 1) m.unitCells = occ.units.length ? [...new Set(occ.units.flatMap((u) => UNITS[u]))] : occ.cells;
+    if (occ && L.hintLevel >= 2) m.focus = [occ.cells[0]];
+    return m;
+  }
+  if (L.view !== 'lesson') return null;
+  const s = currentLearnStep();
+  if (!s) return null;
+  const pcMap = new Map();
+  for (const { cell, digit, color } of s.pcands) {
+    if (!pcMap.has(cell)) pcMap.set(cell, new Map());
+    pcMap.get(cell).set(digit, color || 'a');
+  }
+  const m = {
+    ghost, pcMap, focus: s.cells,
+    unitCells: s.units.length ? [...new Set(s.units.flatMap((u) => UNITS[u]))] : null,
+  };
+  if (L.step >= 3) {
+    const elimMap = new Map();
+    for (const { cell, digit } of s.eliminations) {
+      if (!elimMap.has(cell)) elimMap.set(cell, new Set());
+      elimMap.get(cell).add(digit);
+    }
+    m.elimMap = elimMap;
+    m.elim = new Set(elimMap.keys());
+    if (s.place) m.placeGhost = s.place;
+  }
+  return m;
+}
+
+/** Liens des chaînes et ailes, dessinés en SVG au-dessus de la grille. */
+function candPoint(cell, d) {
+  const r = rowOf(cell), c = colOf(cell);
+  const k = d - 1;
+  return [c * 100 + 6 + ((k % 3) + 0.5) * (88 / 3), r * 100 + 6 + (((k / 3) | 0) + 0.5) * (88 / 3)];
+}
+function drawLinks() {
+  const svg = $('#links');
+  const s = L.on && L.view === 'lesson' && L.step >= 2 && !S.paused ? currentLearnStep() : null;
+  if (!s || !s.links.length) { svg.innerHTML = ''; svg.dataset.k = ''; return; }
+  const k = `${s.technique}|${L.idx}|${L.step}|${L.key}`;
+  if (svg.dataset.k === k) return;
+  svg.dataset.k = k;
+  svg.innerHTML = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrow-head"/></marker></defs>` +
+    s.links.map((l, n) => {
+      const [x1, y1] = candPoint(l.a, l.digit), [x2, y2] = candPoint(l.b, l.digit);
+      // Légère courbe : plus lisible quand plusieurs liens se croisent.
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const bend = Math.min(60, len * 0.18);
+      const cx = mx - (dy / len) * bend, cy = my + (dx / len) * bend;
+      // Raccourcit pour ne pas couvrir les chiffres.
+      const sh = 13;
+      const a = Math.atan2(cy - y1, cx - x1), b = Math.atan2(cy - y2, cx - x2);
+      const p1 = [x1 + Math.cos(a) * sh, y1 + Math.sin(a) * sh], p2 = [x2 + Math.cos(b) * sh, y2 + Math.sin(b) * sh];
+      return `<path class="link ${l.strong ? 'strong' : 'weak'}" style="--n:${n}" d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" marker-end="url(#arr)" pathLength="100"/>`;
+    }).join('');
+}
+
+function renderLearnStrip() {
+  const strip = $('#learn-strip');
+  strip.hidden = !L.on;
+  $('#learn-btn').setAttribute('aria-pressed', L.on);
+  $('#learn-btn').classList.toggle('on', L.on);
+  app.dataset.learn = L.on ? 'on' : '';
+  if (!L.on || !S.game) return;
+  const res = learnData();
+  const keys = Object.keys(res);
+  $('#learn-count').textContent = keys.length ? `${keys.length} technique${keys.length > 1 ? 's' : ''} applicable${keys.length > 1 ? 's' : ''}` : 'Aucune technique trouvée';
+  $('#learn-names').textContent = keys.length ? keys.slice(0, 4).map((t) => TECHNIQUES[t].name).join(' · ') + (keys.length > 4 ? ' …' : '') : '';
+  if (sheetOpen() && $('#sheet').dataset.kind === 'learn' && L.view === 'list' && L.listKey !== L.key) renderLearnSheet();
+}
+
+function toggleLearn() {
+  if (!S.game) return;
+  L.on = !L.on;
+  S.settings.learn = L.on;
+  store.saveSettings(S.settings);
+  clearHint();
+  feedback.tap();
+  if (L.on) { L.view = 'list'; openLearn('list'); }
+  else { if ($('#sheet').dataset.kind === 'learn') closeSheet(); L.view = 'list'; L.tech = null; }
+  renderGame();
+}
+function learnAfterMove() {
+  if (!L.on) return;
+  if (L.view === 'lesson' || L.view === 'find') { L.view = 'list'; L.tech = null; if ($('#sheet').dataset.kind === 'learn') renderLearnSheet(); }
+}
+
+function openLearn(view = L.view, tech = L.tech) {
+  if (!S.game) return;
+  if (!L.on) { L.on = true; S.settings.learn = true; store.saveSettings(S.settings); }
+  L.view = view;
+  L.tech = tech;
+  if (view === 'lesson') { L.step = 1; L.idx = Math.min(L.idx, (learnData()[tech]?.length || 1) - 1); bumpMastery(tech, 'seen'); }
+  if (view === 'find') { L.picked = new Set(); L.hintLevel = 0; }
+  if (!sheetOpen() || $('#sheet').dataset.kind !== 'learn') {
+    openSheet('<div id="learn-root"></div>', {
+      kind: 'learn', scrim: false,
+      onAction: onLearnAction,
+      onClose: () => { L.view = 'list'; L.tech = null; renderGame(); },
+    });
+  }
+  renderLearnSheet();
+  renderGame();
+}
+
+function techRow(t, res, m) {
+  const n = res[t]?.length || 0;
+  return `<div class="tech-row ${n ? 'avail' : ''}">
+    <button class="tech-main" data-sheet="${n ? (L.mode === 'find' ? 'find' : 'lesson') : 'fiche'}" data-t="${t}">
+      <span class="tech-name">${TECHNIQUES[t].name}<small>${TECHNIQUES[t].en}</small></span>
+      ${stars(t, m)}
+      <span class="tech-badge">${n ? n : '–'}</span>
+    </button>
+    <button class="icon-btn tech-info" data-sheet="fiche" data-t="${t}" aria-label="Fiche : ${TECHNIQUES[t].name}">${icon('info')}</button>
+  </div>`;
+}
+
+function renderLearnSheet() {
+  const root = $('#learn-root');
+  if (!root || !S.game) return;
+  const res = learnData();
+  const m = loadMastery();
+  let html = '';
+  if (L.view === 'list') {
+    L.listKey = L.key;
+    const avail = TECHNIQUE_KEYS.filter((t) => res[t]);
+    html = `
+      <div class="sheet-head"><h2 id="sheet-title">${icon('cap')} Apprentissage</h2><div class="topbar-actions"><button class="icon-btn" data-sheet="undo" aria-label="Annuler le dernier coup" ${S.game.canUndo() ? '' : 'disabled'}>${icon('undo')}</button><button class="icon-btn" data-sheet="close" aria-label="Fermer">${icon('close')}</button></div></div>
+      <div class="segmented" role="radiogroup" aria-label="Mode d'apprentissage">
+        <button role="radio" aria-checked="${L.mode === 'show'}" data-sheet="mode" data-v="show">${icon('eye')} Montre-moi</button>
+        <button role="radio" aria-checked="${L.mode === 'find'}" data-sheet="mode" data-v="find">${icon('target')} Je cherche</button>
+      </div>
+      <p class="muted learn-intro">${avail.length
+        ? (L.mode === 'show' ? 'Touche une technique en couleur pour voir où elle se trouve dans ta grille et ce qu’elle permet.' : 'Choisis une technique présente dans ta grille, puis trouve son motif toi-même.')
+        : 'Aucune technique ne s’applique à la grille actuelle.'}</p>
+      ${[1, 2, 3, 4].map((lv) => `
+        <h3 class="tech-level">${LEVEL_NAMES[lv]}</h3>
+        <div class="tech-list">${TECHNIQUE_KEYS.filter((t) => TECHNIQUES[t].level === lv).sort((a, b) => !!res[b] - !!res[a]).map((t) => techRow(t, res, m)).join('')}</div>`).join('')}`;
+  } else if (L.view === 'lesson') {
+    const list = res[L.tech] || [];
+    const s = currentLearnStep();
+    if (!s) { L.view = 'list'; renderLearnSheet(); return; }
+    const steps = ['Motif', 'Raisonnement', 'Conséquence'];
+    const body = L.step === 1 ? s.pattern : L.step === 2 ? s.text : consequenceText(s);
+    html = `
+      <div class="sheet-head">
+        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
+        <div class="lesson-title"><strong>${s.name}</strong><small>${s.en} · ${LEVEL_NAMES[s.level]}</small></div>
+        <button class="icon-btn" data-sheet="fiche" data-t="${L.tech}" aria-label="Fiche de cours">${icon('book')}</button>
+      </div>
+      <ol class="stepper">${steps.map((t, k) => `<li class="${k + 1 === L.step ? 'on' : k + 1 < L.step ? 'done' : ''}"><button data-sheet="step" data-v="${k + 1}">${k + 1}. ${t}</button></li>`).join('')}</ol>
+      <p class="lesson-text ${L.step === 3 ? 'conseq' : ''}">${esc(body)}</p>
+      ${L.step === 1 ? '<p class="legend"><i class="lg-a"></i> motif <i class="lg-b"></i> cible / 2e couleur</p>' : ''}
+      ${L.step === 2 && s.links.length ? '<p class="legend"><i class="lg-strong"></i> lien fort <i class="lg-weak"></i> lien faible</p>' : ''}
+      ${L.step === 3 ? `<p class="legend">${s.place ? '<i class="lg-place"></i> chiffre à placer' : '<i class="lg-elim"></i> candidats éliminés'}</p>` : ''}
+      <div class="sheet-actions row">
+        ${list.length > 1 ? `<button class="btn btn-ghost" data-sheet="occ">${icon('next')} Occurrence ${L.idx + 1}/${list.length}</button>` : ''}
+        ${L.step < 3 ? `<button class="btn btn-primary" data-sheet="step" data-v="${L.step + 1}">Suivant ${icon('next')}</button>`
+          : `<button class="btn btn-primary" data-sheet="apply">${icon('check')} Appliquer</button>`}
+      </div>`;
+  } else if (L.view === 'find') {
+    const t = L.tech;
+    html = `
+      <div class="sheet-head">
+        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
+        <div class="lesson-title"><strong>Trouve : ${TECHNIQUES[t].name}</strong><small>${TECHNIQUES[t].en} · ${LEVEL_NAMES[TECHNIQUES[t].level]}</small></div>
+        <button class="icon-btn" data-sheet="fiche" data-t="${t}" aria-label="Fiche de cours">${icon('book')}</button>
+      </div>
+      <p class="lesson-text">${esc(LESSONS[t].idea)}</p>
+      <p class="muted">Touche les cases qui forment le motif (${L.picked.size} sélectionnée${L.picked.size > 1 ? 's' : ''}), puis vérifie.</p>
+      <p class="find-msg" id="find-msg" aria-live="polite">${L.findMsg || ''}</p>
+      <div class="sheet-actions row">
+        <button class="btn btn-ghost" data-sheet="find-hint">${icon('bulb')} ${['Indice', 'Autre indice', 'Montre-moi'][Math.min(L.hintLevel, 2)]}</button>
+        <button class="btn btn-ghost" data-sheet="find-clear">${icon('eraser')} Effacer</button>
+        <button class="btn btn-primary" data-sheet="find-check" ${L.picked.size ? '' : 'disabled'}>${icon('check')} Vérifier</button>
+      </div>`;
+  } else if (L.view === 'fiche') {
+    const t = L.tech, les = LESSONS[t], mm = m[t] || {};
+    const n = res[t]?.length || 0;
+    html = `
+      <div class="sheet-head">
+        <button class="icon-btn" data-sheet="back" aria-label="Retour à la liste">${icon('back')}</button>
+        <div class="lesson-title"><strong>${TECHNIQUES[t].name}</strong><small>${TECHNIQUES[t].en} · ${LEVEL_NAMES[TECHNIQUES[t].level]}</small></div>
+        ${stars(t, m)}
+      </div>
+      <dl class="fiche">
+        <dt>Principe</dt><dd>${esc(les.idea)}</dd>
+        <dt>Comment le repérer</dt><dd>${esc(les.spot)}</dd>
+        <dt>Pourquoi ça marche</dt><dd>${esc(les.why)}</dd>
+        <dt>Astuce</dt><dd>${esc(les.tip)}</dd>
+      </dl>
+      <p class="muted">Vue ${mm.seen || 0} fois · appliquée ${mm.applied || 0} · trouvée seul ${mm.found || 0} fois.</p>
+      <div class="sheet-actions row">
+        ${n ? `<button class="btn btn-ghost" data-sheet="lesson" data-t="${t}">${icon('eye')} Voir dans ma grille (${n})</button>` : ''}
+        <button class="btn btn-primary" data-sheet="exercise" data-t="${t}">${icon('target')} Exercice ciblé</button>
+      </div>`;
+  }
+  root.innerHTML = html;
+  hydrateIcons(root);
+}
+
+function onLearnAction(a, b) {
+  const g = S.game;
+  switch (a) {
+    case 'close': closeSheet(true); return;
+    case 'back': L.view = 'list'; L.tech = null; L.findMsg = ''; break;
+    case 'mode': L.mode = b.dataset.v; break;
+    case 'undo': undo(); break;
+    case 'lesson': L.idx = 0; openLearn('lesson', b.dataset.t); return;
+    case 'find': L.findMsg = ''; openLearn('find', b.dataset.t); return;
+    case 'fiche': L.view = 'fiche'; L.tech = b.dataset.t; break;
+    case 'step': L.step = +b.dataset.v; feedback.tap(); break;
+    case 'occ': { const n = learnData()[L.tech]?.length || 1; L.idx = (L.idx + 1) % n; L.step = 1; feedback.tap(); break; }
+    case 'apply': {
+      const s = currentLearnStep();
+      if (!s) break;
+      const r = g.applyLearningStep(s, L.cands, { autoRemoveNotes: S.settings.autoRemoveNotes });
+      bumpMastery(s.technique, 'applied');
+      L.view = 'list'; L.tech = null; L.idx = 0;
+      persist();
+      if (r.type === 'eliminated') { feedback.complete(); toast(`${r.count} candidat${r.count > 1 ? 's' : ''} éliminé${r.count > 1 ? 's' : ''} (annulable)`); renderGame(); }
+      else handlePlace(r);
+      break;
+    }
+    case 'find-clear': L.picked = new Set(); L.findMsg = ''; break;
+    case 'find-hint':
+      if (L.hintLevel >= 2) { L.idx = 0; openLearn('lesson', L.tech); return; }
+      L.hintLevel++;
+      L.findMsg = L.hintLevel === 1 ? 'Regarde la zone surlignée en jaune.' : 'Une des cases du motif est encadrée.';
+      break;
+    case 'find-check': checkFind(); break;
+    case 'exercise': startExercise(b.dataset.t); return;
+  }
+  renderLearnSheet();
+  renderGame();
+}
+
+function togglePick(i) {
+  if (S.game.values[i]) { toast('Choisis des cases vides'); return; }
+  L.picked.has(i) ? L.picked.delete(i) : L.picked.add(i);
+  feedback.tap();
+  L.findMsg = '';
+  renderLearnSheet();
+  renderGame();
+}
+function checkFind() {
+  const occs = learnData()[L.tech] || [];
+  const picked = [...L.picked];
+  const loose = ['simpleColoring', 'xChain'].includes(L.tech);
+  const match = occs.findIndex((o) => {
+    const set = new Set(o.cells);
+    if (!loose) return o.cells.length === picked.length && picked.every((c) => set.has(c));
+    return picked.length >= Math.min(4, o.cells.length) && picked.every((c) => set.has(c));
+  });
+  if (match >= 0) {
+    bumpMastery(L.tech, 'found');
+    feedback.complete();
+    animateCells(gameCells, picked, 'wave', { stagger: 60 });
+    toast('Bravo, motif trouvé !');
+    L.idx = match;
+    L.findMsg = '';
+    openLearn('lesson', L.tech);
+    L.step = 3;
+    renderLearnSheet();
+    renderGame();
+    return;
+  }
+  feedback.error();
+  const good = picked.filter((c) => occs.some((o) => o.cells.includes(c))).length;
+  const size = occs[0]?.cells.length || 0;
+  L.findMsg = good
+    ? `Pas tout à fait : ${good} case${good > 1 ? 's' : ''} sur ${picked.length} font partie d’un motif${loose ? '' : ` (il en compte ${size})`}.`
+    : 'Aucune de ces cases ne fait partie du motif. Relis le principe ou demande un indice.';
+}
+
+async function startExercise(tech) {
+  const loading = $('#loading');
+  loading.querySelector('p').textContent = `Préparation d'un exercice : ${TECHNIQUES[tech].name}…`;
+  loading.hidden = false;
+  closeSheet();
+  const ex = await generateAsync(null, null, tech);
+  loading.hidden = true;
+  loading.querySelector('p').textContent = 'Génération d’une grille unique…';
+  if (!ex || ex.failed) { toast('Exercice introuvable pour le moment, réessaie'); return; }
+  const g = new Game({ puzzle: ex.puzzle, solution: ex.solution, level: ex.level, mode: 'exercise', label: tech, maxMistakes: S.settings.mistakeLimit ? DEFAULT_MAX_MISTAKES : 0 });
+  g.values = ex.values.slice();
+  g.corner = ex.cands.map((c, i) => (ex.values[i] ? 0 : c));
+  L.on = true;
+  startGame(g);
+  L.mode = 'find';
+  L.findMsg = '';
+  openLearn('find', tech);
+  toast(`Exercice : trouve le motif « ${TECHNIQUES[tech].name} »`, 3000);
+}
+
 // ---------------------------------------------------------------- Fenêtres (bottom sheet)
 function openSheet(html, { onAction = null, onClose = null, kind = '', scrim = true, dismissable = true } = {}) {
   const sheet = $('#sheet'), sc = $('#scrim');
   $('#sheet-content').innerHTML = html;
   hydrateIcons(sheet);
   sheet.dataset.kind = kind;
+  app.dataset.lsheet = kind === 'learn' ? '1' : '';
   sheet.hidden = false;
   sc.hidden = !scrim;
   sc.dataset.dismiss = dismissable ? '1' : '';
@@ -552,6 +904,7 @@ function closeSheet(fromUser = false) {
   const cb = S.sheetClose;
   S.sheetClose = null; S.sheetAction = null;
   sheet.dataset.kind = '';
+  app.dataset.lsheet = '';
   setTimeout(() => { if (!sheet.classList.contains('open')) { sheet.hidden = true; sc.hidden = true; } }, 220);
   if (fromUser && cb) cb();
 }
@@ -598,7 +951,7 @@ function openSettings() {
               <input type="checkbox" class="switch" data-setting="${k}" ${st[k] ? 'checked' : ''}>
             </label>`).join('')}
         </div>`).join('')}
-      <p class="about">Sudoku · v1.0 · fonctionne hors ligne · tes données restent sur cet appareil.</p>
+      <p class="about">Sudoku · v1.1 · fonctionne hors ligne · tes données restent sur cet appareil.</p>
       <div class="sheet-actions"><button class="btn btn-ghost btn-wide danger" data-sheet="reset">${icon('trash')} Réinitialiser les statistiques</button></div>
     </div>`, {
     onAction: (a, b) => {
@@ -832,7 +1185,7 @@ function moveSel(sel, key) {
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('textarea, input[type="text"]')) return;
   if (e.key === 'Escape') { if (sheetOpen()) closeSheet(true); else if (S.screen === 'game') { S.locked = 0; S.selected = -1; renderGame(); } return; }
-  if (sheetOpen() && $('#sheet').dataset.kind !== 'hint') return;
+  if (sheetOpen() && !['hint', 'learn'].includes($('#sheet').dataset.kind)) return;
   const d = digitFromEvent(e);
   if (S.screen === 'game' && S.game) {
     if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); togglePause(); return; }
@@ -853,6 +1206,7 @@ document.addEventListener('keydown', (e) => {
     if (k === 'n') cycleMode();
     else if (k === 'f') fastNotes();
     else if (k === 'h') showHint();
+    else if (k === 'l') toggleLearn();
     else if (k === 'u') undo();
   } else if (S.screen === 'editor') {
     const E = S.editor;
@@ -878,6 +1232,8 @@ const ACTIONS = {
   erase: eraseSelected,
   'fast-notes': fastNotes,
   hint: showHint,
+  learn: toggleLearn,
+  'learn-open': () => openLearn('list'),
   'editor-paste': openPaste,
   'editor-clear': () => {
     const b = $('[data-action="editor-clear"]');
@@ -916,6 +1272,7 @@ function init() {
   editorCells = createBoard($('#editor-board'), (i) => { S.editor.selected = i; feedback.tap(); renderEditor(); });
   buildNumpad($('#numpad'), (d) => onDigit(d));
   buildNumpad($('#editor-numpad'), (d) => editorDigit(d));
+  L.on = !!S.settings.learn;
   const ed = store.load('editor');
   if (Array.isArray(ed) && ed.length === 81) S.editor.values = ed;
 

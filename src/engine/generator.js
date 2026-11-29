@@ -1,7 +1,7 @@
 // Générateur de grilles à solution unique, calibrées par niveau.
 import { rng, shuffle, hashString } from './core.js';
 import { solve, randomSolvedGrid } from './solver.js';
-import { rate } from './logic.js';
+import { rate, findTechnique, TECHNIQUES } from './logic.js';
 
 /**
  * Définition des niveaux. `levels` = niveaux de technique acceptés
@@ -81,4 +81,28 @@ export function classify(puzzle) {
   else if (r.maxLevel === 3) key = 'expert';
   else key = 'extreme';
   return { key, rating: r, clues };
+}
+
+/**
+ * Exercice ciblé : une grille et une position de jeu où la technique `tech` s'applique.
+ * On préfère une position où elle est la déduction la plus simple disponible.
+ * @returns {{puzzle:number[], solution:number[], level:string, values:number[], cands:number[], exact:boolean} | null}
+ */
+export function generateExercise(tech, { seed = null, maxAttempts = 60 } = {}) {
+  const lvl = TECHNIQUES[tech].level;
+  const levelKey = ['medium', 'medium', 'hard', 'expert', 'extreme'][lvl];
+  const rand = rng(seed ?? (Math.random() * 2 ** 32) >>> 0);
+  let fallback = null;
+  for (let k = 0; k < maxAttempts; k++) {
+    const g = generate(levelKey, { seed: Math.floor(rand() * 2 ** 32), maxAttempts: 40 });
+    const r = rate(g.puzzle, { trace: true });
+    const exact = r.trace.find((t) => t.step.technique === tech);
+    if (exact) return { puzzle: g.puzzle, solution: g.solution, level: g.level, values: exact.vals, cands: exact.cands, exact: true };
+    if (!fallback) {
+      const any = r.trace.find((t) => findTechnique(tech, t.vals, t.cands, 1).length);
+      if (any) fallback = { puzzle: g.puzzle, solution: g.solution, level: g.level, values: any.vals, cands: any.cands, exact: false };
+    }
+    if (fallback && k >= 15) break;
+  }
+  return fallback;
 }

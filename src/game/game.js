@@ -239,6 +239,35 @@ export class Game {
     return this.place(cell, digit, opts);
   }
 
+  // ---------- Apprentissage ----------
+  /**
+   * Candidats utilisés par le mode Apprentissage : calculés d'après les chiffres posés
+   * (erreurs ignorées), affinés par les notes positionnelles du joueur quand elles
+   * existent et contiennent bien la solution.
+   */
+  learningCandidates() {
+    const vals = this.values.map((v, i) => (this.isWrong(i) ? 0 : v));
+    const cands = computeCandidates(vals);
+    for (let i = 0; i < 81; i++) {
+      if (vals[i] || !this.corner[i]) continue;
+      const refined = cands[i] & this.corner[i];
+      if (refined & bit(this.solution[i])) cands[i] = refined;
+    }
+    return { vals, cands };
+  }
+  /** Applique une étape du mode Apprentissage (annulable). */
+  applyLearningStep(step, cands, opts) {
+    if (this.status !== 'playing') return { type: 'ignored' };
+    if (step.place) return this.place(step.place.cell, step.place.digit, opts);
+    this.record();
+    // Sans notes, les éliminations seraient invisibles : on écrit d'abord les candidats.
+    if (step.eliminations.some(({ cell }) => !this.corner[cell])) {
+      for (let i = 0; i < 81; i++) if (!this.values[i] && !this.corner[i]) this.corner[i] = cands[i];
+    }
+    for (const { cell, digit } of step.eliminations) { this.corner[cell] &= ~bit(digit); this.center[cell] &= ~bit(digit); }
+    return { type: 'eliminated', count: step.eliminations.length };
+  }
+
   // ---------- Sérialisation ----------
   toJSON() {
     return {

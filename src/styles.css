@@ -481,3 +481,91 @@ textarea:focus { outline: none; border-color: var(--accent); }
   .level-name { font-size: 12px; }
   .mode span:last-child { font-size: 12px; }
 }
+
+/* ==========================================================================
+   Mode Apprentissage
+   ========================================================================== */
+.toolbar { grid-template-columns: repeat(6, 1fr); }
+.tool-learn .ico { color: var(--good); }
+.tool-learn.on { background: var(--good-soft); color: var(--good); }
+.learn-strip {
+  width: var(--board); min-height: 46px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; text-align: left;
+  border-radius: 14px; background: var(--good-soft); color: var(--ink); transition: transform .15s var(--spring);
+}
+.learn-strip:active { transform: scale(.98); }
+.learn-strip-icon { color: var(--good); display: grid; }
+.learn-strip-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.learn-strip-text strong { font-size: 14px; }
+.learn-strip-text span { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app[data-learn="on"] .screen-game { --board: min(calc(100vw - 16px), calc(100dvh - 394px - var(--safe-b) - var(--safe-t)), 560px); }
+
+/* Candidats fantômes, motif, éliminations */
+.cell.ghost .cnotes i { color: var(--ink3); font-weight: 500; }
+.cnotes i.pc { color: #fff; background: var(--accent); font-weight: 800; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface); }
+.cnotes i.pc-b { background: #f08c00; }
+[data-theme="contrast"] .cnotes i.pc { color: #000; }
+.cnotes i.struck { color: #fff !important; background: var(--err); border-radius: 50%; text-decoration: line-through; text-decoration-thickness: 2px; animation: struck .5s var(--ease); }
+@keyframes struck { 0% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1); } }
+.cell.place-ghost .val { color: var(--good); animation: pop .4s var(--spring); }
+.cell.place-ghost .cnotes { display: none; }
+.cell.place-ghost { box-shadow: inset 0 0 0 3px var(--good); }
+.cell.picked { box-shadow: inset 0 0 0 3px var(--accent); background: var(--accent-soft); }
+.cell.hint-focus.picked { background: var(--hint); }
+
+.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.link { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .55s var(--ease) calc(var(--n) * 180ms) forwards; }
+.link.strong { stroke: var(--accent); }
+.link.weak { stroke: #f08c00; stroke-width: 5; }
+.link.weak { animation-name: draw-weak; stroke-dasharray: 3 3.5; stroke-dashoffset: 0; opacity: 0; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes draw-weak { to { opacity: 1; } }
+.arrow-head { fill: var(--ink2); }
+
+/* Feuille Apprentissage */
+.sheet[data-kind="learn"] { max-height: 40dvh; padding-top: 4px; }
+.app[data-learn="on"][data-lsheet="1"] .screen-game { --board: min(calc(100vw - 16px), calc(60dvh - 164px - var(--safe-t)), 560px); }
+.app[data-lsheet="1"] .screen-game .controls-col { visibility: hidden; }
+.sheet[data-kind="learn"] .sheet-head { margin-bottom: 4px; }
+.sheet[data-kind="learn"] .sheet-actions { margin-top: 10px; }
+.sheet h2 .ico { color: var(--good); vertical-align: -3px; }
+.learn-intro { margin: 10px 2px 4px; font-size: 13.5px; }
+.segmented button .ico { width: 17px; height: 17px; vertical-align: -3px; }
+.tech-level { margin: 14px 2px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); }
+.tech-list { display: flex; flex-direction: column; gap: 6px; }
+.tech-row { display: flex; align-items: center; gap: 4px; border-radius: 14px; background: var(--bg2); opacity: .62; }
+.tech-row.avail { opacity: 1; background: var(--surface2); box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
+.tech-main { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px 6px 14px; text-align: left; }
+.tech-name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 15px; line-height: 1.2; }
+.tech-name small { font-weight: 500; font-size: 11.5px; color: var(--ink3); }
+.tech-badge { min-width: 30px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--line); color: var(--ink2); }
+.tech-row.avail .tech-badge { background: var(--accent); color: var(--accent-ink); }
+.tech-info { width: 44px; color: var(--ink3); }
+.stars { display: inline-flex; gap: 2px; }
+.stars i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.stars i.on { background: #f5b301; }
+.lesson-title { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; }
+.lesson-title strong { font-size: 18px; }
+.lesson-title small { font-size: 12px; color: var(--ink3); }
+.stepper { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stepper button { width: 100%; min-height: 40px; border-radius: 10px; background: var(--bg2); font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.stepper li.done button { color: var(--good); }
+.stepper li.on button { background: var(--accent); color: var(--accent-ink); }
+.lesson-text { font-size: 15px; line-height: 1.5; margin: 10px 2px 4px; animation: fade-in .3s var(--ease); }
+.lesson-text.conseq { font-weight: 700; color: var(--good); }
+.legend { font-size: 12.5px; color: var(--ink2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 2px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 6px; }
+.legend .lg-a { background: var(--accent); } .legend .lg-b { background: #f08c00; }
+.legend .lg-elim { background: var(--err); } .legend .lg-place { background: var(--good); }
+.legend .lg-strong { height: 4px; width: 22px; border-radius: 2px; background: var(--accent); }
+.legend .lg-weak { height: 0; width: 22px; border-radius: 0; border-top: 4px dotted #f08c00; }
+.find-msg { min-height: 20px; color: var(--err); font-weight: 600; font-size: 14px; margin: 4px 2px; }
+.fiche { margin: 8px 0; }
+.fiche dt { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); font-weight: 800; margin-top: 12px; }
+.fiche dd { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .app[data-learn="on"] .screen-game, .app[data-learn="on"][data-lsheet="1"] .screen-game { --board: min(calc(100dvh - 186px), 640px); }
+  .sheet[data-kind="learn"] { bottom: 24px; left: auto; right: max(24px, calc(50vw - 576px)); width: 400px; max-height: calc(100dvh - 120px); transform: translateY(30px); }
+  .sheet[data-kind="learn"].open { transform: translateY(0); }
+  .app[data-lsheet="1"] .screen-game .controls-col { visibility: visible; }
+}
+@media (max-width: 380px) { .tool { font-size: 10px; } }

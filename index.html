@@ -105,8 +105,14 @@
             </button>
           </div>
 
+          <button class="learn-strip" id="learn-strip" data-action="learn-open" hidden>
+            <span class="learn-strip-icon" data-icon="cap"></span>
+            <span class="learn-strip-text"><strong id="learn-count">0 technique</strong><span id="learn-names"></span></span>
+            <span class="chev" data-icon="chevron"></span>
+          </button>
           <div class="board-wrap">
             <div class="board" id="board" role="grid" aria-label="Grille de Sudoku" tabindex="0"></div>
+            <svg class="links" id="links" viewBox="0 0 900 900" aria-hidden="true"></svg>
             <div class="pause-overlay" id="pause-overlay" hidden>
               <button class="pause-play" data-action="resume" aria-label="Reprendre" data-icon="play"></button>
               <p class="pause-title">Pause</p>
@@ -128,10 +134,11 @@
             <button class="tool" data-action="erase" aria-label="Effacer"><span data-icon="eraser"></span><span>Effacer</span></button>
             <button class="tool" data-action="fast-notes" aria-label="Notes rapides"><span data-icon="bolt"></span><span>Notes rapides</span></button>
             <button class="tool" data-action="hint" aria-label="Indice"><span data-icon="bulb"></span><span>Indice</span></button>
+            <button class="tool tool-learn" data-action="learn" id="learn-btn" aria-label="Mode apprentissage" aria-pressed="false"><span data-icon="cap"></span><span>Apprendre</span></button>
           </div>
 
           <div class="numpad" id="numpad" aria-label="Pavé numérique"></div>
-          <p class="kbd-help">Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · Espace pause</p>
+          <p class="kbd-help">Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · L apprentissage · Espace pause</p>
         </div>
       </div>
     </section>

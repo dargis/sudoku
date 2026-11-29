@@ -45,8 +45,14 @@ export function renderBoard(cells, m) {
     const given = m.isGiven(i), wrong = m.isWrong(i);
     const peer = sel >= 0 && i !== sel && m.settings.highlightUnits && (rowOf(i) === sr || colOf(i) === sc || boxOf(i) === sb);
     const same = digit && m.settings.highlightSame && v === digit;
-    const notesMask = v ? 0 : m.corner[i];
-    const centerMask = v ? 0 : m.center[i];
+    let notesMask = v ? 0 : m.corner[i];
+    let centerMask = v ? 0 : m.center[i];
+    // Mode Apprentissage : candidats « fantômes » quand le joueur n'a pas de notes.
+    const ghost = !v && hl.ghost && !notesMask && !centerMask;
+    if (!v && hl.ghost) { notesMask = hl.ghost[i]; centerMask = 0; }
+    const pc = hl.pcMap?.get(i);
+    const el = hl.elimMap?.get(i);
+    const placeGhost = hl.placeGhost?.cell === i ? hl.placeGhost.digit : 0;
     const cls = [
       'cell',
       c.el.classList.contains('br') ? 'br' : '',
@@ -61,28 +67,28 @@ export function renderBoard(cells, m) {
       hl.unitCells?.includes(i) ? 'hint-unit' : '',
       hl.elim?.has(i) ? 'hint-elim' : '',
       hl.reveal === i ? 'hint-reveal' : '',
+      hl.picked?.has(i) ? 'picked' : '',
+      ghost ? 'ghost' : '',
+      placeGhost ? 'place-ghost' : '',
       notesMask && centerMask ? 'has-corner' : '',
     ].filter(Boolean).join(' ');
-    const key = `${cls}|${v}|${notesMask}|${centerMask}|${digit}`;
+    const key = `${cls}|${v}|${notesMask}|${centerMask}|${digit}|${placeGhost}|${pc ? [...pc].join() : ''}|${el ? [...el].join() : ''}`;
     if (key === c.key) continue;
     c.key = key;
     // Préserve les classes d'animation en cours.
     const anim = [...c.el.classList].filter((k) => k.startsWith('anim-'));
     c.el.className = cls + (anim.length ? ' ' + anim.join(' ') : '');
-    c.val.textContent = v || '';
+    c.val.textContent = v || placeGhost || '';
     // Notes positionnelles.
     for (let d = 1; d <= 9; d++) {
       const n = c.cn.children[d - 1];
       const on = !!(notesMask & bit(d));
       n.textContent = on ? d : '';
-      n.className = on && m.settings.highlightNotes && digit === d ? 'hit' : '';
-      if (hl.elimMap?.get(i)?.has(d) && on) n.className = 'struck';
+      let k = on && m.settings.highlightNotes && digit === d && !hl.pcMap ? 'hit' : '';
+      if (on && pc?.has(d)) k = `pc pc-${pc.get(d) || 'a'}`;
+      if (on && el?.has(d)) k = 'struck';
+      n.className = k;
     }
-    // Notes centrales.
-    const ds = digitsOf(centerMask);
-    c.mn.innerHTML = ds.length ? `<b>${ds.join('')}</b>` : '';
-    c.mn.dataset.n = ds.length;
-    c.mn.classList.toggle('hit', !!(m.settings.highlightNotes && digit && centerMask & bit(digit)));
     // Accessibilité.
     let label = `Ligne ${rowOf(i) + 1}, colonne ${colOf(i) + 1}, `;
     if (v) label += `${v}${given ? ' (donné)' : ''}${wrong ? ', erreur' : ''}`;
