@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeCandidates, bit, ROWS } from '../src/engine/core.js';
+import { computeCandidates, bit, ROWS, popcount } from '../src/engine/core.js';
 import { TECHNIQUES, TECHNIQUE_KEYS, findTechnique, findAll, consequence } from '../src/engine/logic.js';
 import { generateExercise, generate } from '../src/engine/generator.js';
 import { t, tm } from '../src/i18n.js';
@@ -70,18 +70,101 @@ test('paire nue vs paire cachée : conséquences distinctes', () => {
   assert.ok(ROWS[0].includes(3));
 });
 
-test('Game : candidats d’apprentissage et application annulable', () => {
-  const ex = generateExercise('xWing', { seed: 9 });
+/** Partie d'exercice : notes de départ visibles fournies par l'exercice. */
+function exerciseGame(tech, seed) {
+  const ex = generateExercise(tech, { seed });
   const g = new Game({ puzzle: ex.puzzle, solution: ex.solution, level: ex.level });
   g.values = ex.values.slice();
-  const { vals, cands } = g.learningCandidates();
-  const s = findTechnique('xWing', vals, cands)[0] || findTechnique('xWing', ex.values, ex.cands)[0];
+  g.corner = ex.cands.map((c, i) => (ex.values[i] ? 0 : c));
+  return { ex, g };
+}
+/** Analyse telle que le mode Apprentissage la fait (notes visibles uniquement). */
+function analyse(g) {
+  const st = g.learningCandidates();
+  return { ...st, res: g.visibleSteps(findAll(st.vals, st.cands, { maxPer: 12 }), st.shown) };
+}
+/** Aucune étape n'utilise un candidat que le joueur ne voit pas. */
+function assertOnlyVisible(g, res, shown) {
+  for (const steps of Object.values(res)) {
+    for (const s of steps) {
+      for (const { cell, digit } of s.pcands) {
+        const isFreePlace = s.place && s.place.cell === cell && !shown[cell];
+        assert.ok(isFreePlace || shown[cell] & bit(digit), `${s.technique} : candidat ${digit} invisible en ${cell}`);
+      }
+      for (const { cell, digit } of s.eliminations) assert.ok(shown[cell] & bit(digit), `${s.technique} : élimine une note invisible`);
+      if (s.place) assert.equal(s.place.digit, g.solution[s.place.cell]);
+      for (const e of s.eliminations) assert.notEqual(e.digit, g.solution[e.cell]);
+    }
+  }
+}
+
+test('Game : candidats d’apprentissage et application annulable', () => {
+  const { g } = exerciseGame('xWing', 9);
+  const { res, shown } = analyse(g);
+  assert.ok(res.xWing?.length, 'X-Wing visible avec les notes de l’exercice');
+  const s = res.xWing[0];
   const before = JSON.stringify(g.corner);
-  const r = g.applyLearningStep(s, ex.cands);
+  const r = g.applyLearningStep(s, shown);
   assert.equal(r.type, 'eliminated');
+  assert.equal(r.count, s.eliminations.length);
   for (const { cell, digit } of s.eliminations) assert.equal(g.corner[cell] & bit(digit), 0);
+  // Rien d'autre n'a changé : exactement ce qui a été montré.
+  const diff = JSON.parse(before).map((m, i) => m ^ g.corner[i]).filter(Boolean).length;
+  assert.equal(diff, new Set(s.eliminations.map((e) => e.cell)).size);
   assert.ok(g.undo());
   assert.equal(JSON.stringify(g.corner), before);
+});
+
+test('apprentissage : sans aucune note, aucune technique n’est inventée', () => {
+  const p = generate('hard', { seed: 31 });
+  const g = new Game({ puzzle: p.puzzle, solution: p.solution, level: 'hard' });
+  const { res, info } = analyse(g);
+  assert.equal(info.noted, 0);
+  assert.ok(info.missingNotes > 0);
+  // Seules restent les déductions qui ne reposent que sur les chiffres posés.
+  for (const k of Object.keys(res)) assert.ok(['fullHouse', 'hiddenSingle'].includes(k), `${k} proposé sans notes`);
+  for (const steps of Object.values(res)) for (const s of steps) { assert.ok(s.place); assert.equal(s.place.digit, g.solution[s.place.cell]); }
+});
+
+test('apprentissage : notes partielles, seules les cases notées servent', () => {
+  for (const tech of ['xWing', 'nakedPair', 'hiddenPair', 'xyWing', 'swordfish']) {
+    const { g } = exerciseGame(tech, 21);
+    // On efface les notes d'environ un tiers des cases vides.
+    let k = 0;
+    for (let i = 0; i < 81; i++) if (!g.values[i] && k++ % 3 === 0) g.corner[i] = 0;
+    const { res, shown, info } = analyse(g);
+    assert.ok(info.missingNotes > 0);
+    assertOnlyVisible(g, res, shown);
+    for (const steps of Object.values(res)) for (const s of steps) for (const c of s.cells) {
+      if (!g.values[c] && !(s.place && s.place.cell === c)) assert.ok(shown[c], `${s.technique} : case ${c} sans notes dans le motif`);
+    }
+  }
+});
+
+test('apprentissage : notes erronées et notes en conflit, aucune étape fausse', () => {
+  const { g } = exerciseGame('xWing', 9);
+  // Note qui exclut le bon chiffre dans quelques cases.
+  let wrong = 0;
+  for (let i = 0; i < 81 && wrong < 4; i++) {
+    if (!g.values[i] && popcount(g.corner[i]) > 2) { g.corner[i] &= ~bit(g.solution[i]); wrong++; }
+  }
+  // Note qui contredit un chiffre posé dans la même ligne.
+  const cell = g.values.findIndex((v, i) => !v && ROWS[Math.floor(i / 9)].some((c) => g.values[c]));
+  const placed = g.values[ROWS[Math.floor(cell / 9)].find((c) => g.values[c])];
+  g.corner[cell] |= bit(placed);
+  const { res, shown, info } = analyse(g);
+  assert.equal(info.excludesSolution, wrong);
+  assert.ok(info.conflicts.some((c) => c.cell === cell && c.digit === placed));
+  assertOnlyVisible(g, res, shown);
+});
+
+test('apprentissage : toutes les techniques d’exercice restent visibles avec leurs notes de départ', () => {
+  for (const tech of TECHNIQUE_KEYS) {
+    const { g } = exerciseGame(tech, 4242);
+    const { res, shown } = analyse(g);
+    assert.ok(res[tech]?.length, `${tech} : introuvable avec les notes de l’exercice`);
+    assertOnlyVisible(g, res, shown);
+  }
 });
 
 test('textes du moteur (motif, raisonnement, conséquence) complets dans chaque langue', async () => {

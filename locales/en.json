@@ -343,7 +343,19 @@
     "conseqElim": "You can remove {parts}.",
     "conseqPart": "{d} from {cells}",
     "techCount": "Techniques ({count})",
-    "occurrenceAria": "Next instance ({i} of {n})"
+    "occurrenceAria": "Next instance ({i} of {n})",
+    "noNotes": "Your grid has no notes. The analysis only uses the notes you can see: add some, or use fast notes.",
+    "partialNotes": {
+      "one": "{count} empty cell has no notes, so techniques that depend on it are not suggested.",
+      "other": "{count} empty cells have no notes, so techniques that depend on them are not suggested."
+    },
+    "conflictNotes": {
+      "one": "{count} note contradicts a digit already placed (for example {d} in {cell}).",
+      "other": "{count} notes contradict a digit already placed (for example {d} in {cell})."
+    },
+    "wrongNotes": "Some of your notes rule out the correct digit, so some techniques may be missing. The Hint button can help you find the cell.",
+    "wrongValues": "Some digits in red are wrong: fix them for a complete analysis.",
+    "fillNotes": "Fill in notes"
   },
   "tech": {
     "fullHouse": {

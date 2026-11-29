@@ -1,5 +1,5 @@
 // Service worker : l'application fonctionne entièrement hors ligne.
-const VERSION = 'sudoku-v1.2.1';
+const VERSION = 'sudoku-v1.2.2';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'manifest.fr.webmanifest', 'src/i18n.js',
   'locales/index.json', 'locales/en.json', 'locales/fr.json', 'src/styles.css', 'src/main.js', 'src/worker.js',

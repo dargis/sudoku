@@ -570,11 +570,12 @@ function stars(tech, m = loadMastery()) {
 /** Met à jour l'analyse si la grille a changé (mise en cache). */
 function learnData() {
   const g = S.game;
-  const key = g.values.join('') + '|' + g.corner.join(',');
+  const key = g.values.join('') + '|' + g.corner.join(',') + '|' + g.center.join(',');
   if (key !== L.key) {
-    const { vals, cands } = g.learningCandidates();
-    L.vals = vals; L.cands = cands;
-    L.res = findAll(vals, cands, { maxPer: 12 });
+    // Uniquement ce que le joueur voit : chiffres posés et notes affichées.
+    const { vals, cands, shown, info } = g.learningCandidates();
+    L.vals = vals; L.cands = cands; L.shown = shown; L.info = info;
+    L.res = g.visibleSteps(findAll(vals, cands, { maxPer: 12 }), shown);
     L.key = key;
   }
   return L.res;
@@ -588,7 +589,7 @@ function currentLearnStep() {
 function learnModel() {
   if (!L.on || S.paused) return null;
   learnData();
-  const ghost = L.cands;
+  const ghost = L.shown;
   if (L.view === 'find') {
     const occ = (L.res[L.tech] || [])[0];
     const m = { ghost, picked: L.picked };
@@ -705,6 +706,20 @@ function openLearn(view = L.view, tech = L.tech) {
   renderGame();
 }
 
+/** Avertissements sur les notes du joueur (l'analyse ne repose que sur elles). */
+function learnNotices() {
+  const i = L.info;
+  if (!i) return '';
+  const items = [];
+  if (!i.noted && i.empty) items.push(t('learn.noNotes'));
+  else if (i.missingNotes) items.push(t('learn.partialNotes', { count: i.missingNotes }));
+  if (i.conflicts.length) items.push(t('learn.conflictNotes', { count: i.conflicts.length, d: i.conflicts[0].digit, cell: { $c: i.conflicts[0].cell } }));
+  if (i.excludesSolution) items.push(t('learn.wrongNotes'));
+  if (i.wrongValues) items.push(t('learn.wrongValues'));
+  if (!items.length) return '';
+  const fill = i.missingNotes ? `<button class="btn btn-ghost btn-small" data-sheet="fill-notes">${icon('bolt')} ${t('learn.fillNotes')}</button>` : '';
+  return `<div class="learn-notice" role="status">${items.map((x) => `<p>${esc(x)}</p>`).join('')}${fill}</div>`;
+}
 /** Nom secondaire d'une technique (ex. nom anglais en français), vide s'il n'y en a pas. */
 const techAlt = (k) => t(`tech.${k}.alt`);
 function techRow(k, res, m) {
@@ -737,6 +752,7 @@ function renderLearnSheet() {
         <button role="radio" aria-checked="${L.mode === 'show'}" data-sheet="mode" data-v="show">${icon('eye')} ${t('learn.show')}</button>
         <button role="radio" aria-checked="${L.mode === 'find'}" data-sheet="mode" data-v="find">${icon('target')} ${t('learn.find')}</button>
       </div>
+      ${learnNotices()}
       <p class="muted learn-intro">${avail.length ? (L.mode === 'show' ? t('learn.introShow') : t('learn.introFind')) : t('learn.introNone')}</p>
       ${[1, 2, 3, 4].map((lv) => `
         <h3 class="tech-level">${t(`learn.levels.${lv}`)}</h3>
@@ -820,7 +836,7 @@ function onLearnAction(a, b) {
     case 'apply': {
       const s = currentLearnStep();
       if (!s) break;
-      const r = g.applyLearningStep(s, L.cands, { autoRemoveNotes: S.settings.autoRemoveNotes });
+      const r = g.applyLearningStep(s, L.shown, { autoRemoveNotes: S.settings.autoRemoveNotes });
       bumpMastery(s.technique, 'applied');
       L.view = 'list'; L.tech = null; L.idx = 0;
       persist();
@@ -831,6 +847,7 @@ function onLearnAction(a, b) {
       break;
     }
     case 'find-clear': L.picked = new Set(); L.findMsg = ''; break;
+    case 'fill-notes': fastNotes(); break;
     case 'find-hint':
       if (L.hintLevel >= 2) { L.idx = 0; openLearn('lesson', L.tech); return; }
       L.hintLevel++;
@@ -945,7 +962,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');

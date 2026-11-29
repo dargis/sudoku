@@ -344,7 +344,19 @@
     "conseqElim": "On peut retirer {parts}.",
     "conseqPart": "le {d} de {cells}",
     "techCount": "Techniques ({count})",
-    "occurrenceAria": "Occurrence suivante ({i} sur {n})"
+    "occurrenceAria": "Occurrence suivante ({i} sur {n})",
+    "noNotes": "Ta grille n’a aucune note. L’analyse se base uniquement sur les notes que tu vois : ajoute-en, ou utilise les notes rapides.",
+    "partialNotes": {
+      "one": "{count} case vide n’a pas de notes : les techniques qui en dépendent ne sont pas proposées.",
+      "other": "{count} cases vides n’ont pas de notes : les techniques qui en dépendent ne sont pas proposées."
+    },
+    "conflictNotes": {
+      "one": "{count} note contredit un chiffre déjà posé (par exemple le {d} en {cell}).",
+      "other": "{count} notes contredisent un chiffre déjà posé (par exemple le {d} en {cell})."
+    },
+    "wrongNotes": "Certaines de tes notes excluent le bon chiffre : des techniques peuvent manquer. Le bouton Indice t’aide à trouver la case.",
+    "wrongValues": "Des chiffres en rouge sont faux : corrige-les pour une analyse complète.",
+    "fillNotes": "Remplir les notes"
   },
   "tech": {
     "fullHouse": {

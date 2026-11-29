@@ -245,27 +245,75 @@ export class Game {
    * (erreurs ignorées), affinés par les notes positionnelles du joueur quand elles
    * existent et contiennent bien la solution.
    */
+  /**
+   * État analysé par le mode Apprentissage : uniquement ce que le joueur voit.
+   * - vals : chiffres posés (les chiffres faux, affichés en rouge, sont traités comme des cases vides inconnues) ;
+   * - shown : notes visibles (positionnelles + centrales), 0 pour une case sans notes ;
+   * - cands : état passé au moteur ; une case sans notes y vaut « tous les chiffres » (inconnu), ce qui ne
+   *   permet aucune déduction fausse, et les étapes qui s'appuieraient dessus sont ensuite écartées
+   *   (voir visibleSteps) ;
+   * - info : notes absentes, notes en conflit avec un chiffre posé, notes qui excluent le bon chiffre.
+   * La solution ne sert jamais à construire l'état ; elle sert seulement de garde-fou (visibleSteps).
+   */
   learningCandidates() {
     const vals = this.values.map((v, i) => (this.isWrong(i) ? 0 : v));
-    const cands = computeCandidates(vals);
+    const shown = new Array(81).fill(0);
+    const cands = new Array(81).fill(0);
+    const info = { empty: 0, noted: 0, missingNotes: 0, wrongValues: 0, conflicts: [], excludesSolution: 0 };
     for (let i = 0; i < 81; i++) {
-      if (vals[i] || !this.corner[i]) continue;
-      const refined = cands[i] & this.corner[i];
-      if (refined & bit(this.solution[i])) cands[i] = refined;
+      if (vals[i]) continue;
+      if (this.values[i]) info.wrongValues++;
+      info.empty++;
+      const m = (this.corner[i] | this.center[i]) & 0x1ff;
+      if (!m) { cands[i] = 0x1ff; info.missingNotes++; continue; }
+      info.noted++;
+      shown[i] = m; cands[i] = m;
+      for (const p of PEERS[i]) if (vals[p] && (m & bit(vals[p]))) info.conflicts.push({ cell: i, digit: vals[p] });
+      if (!(m & bit(this.solution[i]))) info.excludesSolution++;
     }
-    return { vals, cands };
+    // Doublons (une même note peut contredire plusieurs chiffres identiques).
+    info.conflicts = info.conflicts.filter((c, k, a) => a.findIndex((x) => x.cell === c.cell && x.digit === c.digit) === k);
+    return { vals, cands, shown, info };
   }
-  /** Applique une étape du mode Apprentissage (annulable). */
+  /**
+   * Garde seulement les étapes entièrement visibles : cases du motif et candidats utilisés présents dans les
+   * notes du joueur, éliminations limitées aux notes affichées. Écarte aussi toute étape qui serait fausse
+   * (notes erronées du joueur), sans rien révéler de la solution.
+   */
+  visibleSteps(all, shown) {
+    const out = {};
+    for (const [k, steps] of Object.entries(all)) {
+      const ok = [];
+      for (const s of steps) {
+        // La case d'un placement peut être sans notes (dernière case libre, singleton caché) : la déduction
+        // ne repose alors que sur les chiffres posés et les notes des autres cases.
+        const free = (c) => s.place && s.place.cell === c && !shown[c];
+        if (s.cells.some((c) => (!this.values[c] || this.isWrong(c)) && !shown[c] && !free(c))) continue;
+        if (s.pcands.some(({ cell, digit }) => !(shown[cell] & bit(digit)) && !free(cell))) continue;
+        if (s.place) {
+          if (this.solution[s.place.cell] !== s.place.digit) continue;
+          if (shown[s.place.cell] && !(shown[s.place.cell] & bit(s.place.digit))) continue;
+        }
+        const eliminations = s.eliminations.filter(({ cell, digit }) => shown[cell] & bit(digit));
+        if (!s.place && !eliminations.length) continue;
+        if (eliminations.some(({ cell, digit }) => this.solution[cell] === digit)) continue;
+        ok.push(eliminations.length === s.eliminations.length ? s : { ...s, eliminations });
+      }
+      if (ok.length) out[k] = ok;
+    }
+    return out;
+  }
+  /** Applique une étape du mode Apprentissage (annulable) : exactement ce qui a été montré. */
   applyLearningStep(step, cands, opts) {
     if (this.status !== 'playing') return { type: 'ignored' };
     if (step.place) return this.place(step.place.cell, step.place.digit, opts);
     this.record();
-    // Sans notes, les éliminations seraient invisibles : on écrit d'abord les candidats.
-    if (step.eliminations.some(({ cell }) => !this.corner[cell])) {
-      for (let i = 0; i < 81; i++) if (!this.values[i] && !this.corner[i]) this.corner[i] = cands[i];
+    let count = 0;
+    for (const { cell, digit } of step.eliminations) {
+      if ((this.corner[cell] | this.center[cell]) & bit(digit)) count++;
+      this.corner[cell] &= ~bit(digit); this.center[cell] &= ~bit(digit);
     }
-    for (const { cell, digit } of step.eliminations) { this.corner[cell] &= ~bit(digit); this.center[cell] &= ~bit(digit); }
-    return { type: 'eliminated', count: step.eliminations.length };
+    return { type: 'eliminated', count };
   }
 
   // ---------- Sérialisation ----------

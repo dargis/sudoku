@@ -606,3 +606,7 @@ textarea:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 420px) {
   .app[data-learn="on"] #mistakes-wrap .stat-label { display: none; }
 }
+.learn-notice { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--hint, #fff4d6); color: var(--ink); font-size: 13.5px; line-height: 1.4; }
+.learn-notice p { margin: 0 0 6px; }
+.learn-notice p:last-of-type { margin-bottom: 0; }
+.learn-notice .btn-small { margin-top: 8px; min-height: 38px; padding: 0 12px; font-size: 13.5px; }
