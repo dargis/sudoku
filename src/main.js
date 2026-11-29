@@ -658,8 +658,9 @@ function renderLearnStrip() {
   if (!L.on || !S.game) return;
   const res = learnData();
   const keys = Object.keys(res);
-  $('#learn-count').textContent = keys.length ? t('learn.count', { count: keys.length }) : t('learn.none');
-  $('#learn-names').textContent = keys.length ? keys.slice(0, 4).map((k) => t(`tech.${k}.name`)).join(' · ') + (keys.length > 4 ? ' …' : '') : '';
+  $('#learn-count').textContent = t('learn.techCount', { count: keys.length });
+  strip.classList.toggle('empty', !keys.length);
+  strip.setAttribute('aria-label', keys.length ? t('learn.count', { count: keys.length }) : t('learn.none'));
   if (sheetOpen() && $('#sheet').dataset.kind === 'learn' && L.view === 'list' && L.listKey !== L.key) renderLearnSheet();
 }
 
@@ -670,15 +671,22 @@ function toggleLearn() {
   store.saveSettings(S.settings);
   clearHint();
   feedback.tap();
-  if (L.on) { L.view = 'list'; openLearn('list'); }
+  if (L.on) { L.view = 'list'; L.tech = null; }
   else { if ($('#sheet').dataset.kind === 'learn') closeSheet(); L.view = 'list'; L.tech = null; }
   renderGame();
 }
 function learnAfterMove() {
   if (!L.on) return;
-  if (L.view === 'lesson' || L.view === 'find') { L.view = 'list'; L.tech = null; if ($('#sheet').dataset.kind === 'learn') renderLearnSheet(); }
+  if (L.view === 'lesson' || L.view === 'find') { L.view = 'list'; L.tech = null; if ($('#sheet').dataset.kind === 'learn') backToList(); }
 }
 
+/** Grand écran : le panneau est à côté de la grille ; sinon il la recouvrirait. */
+const wideLayout = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
+/** Retour à la liste : sur téléphone, on referme plutôt le panneau pour libérer la grille. */
+function backToList() {
+  if (!wideLayout() && sheetOpen() && $('#sheet').dataset.kind === 'learn') { closeSheet(); L.view = 'list'; L.tech = null; renderGame(); return; }
+  renderLearnSheet();
+}
 function openLearn(view = L.view, tech = L.tech) {
   if (!S.game) return;
   if (!L.on) { L.on = true; S.settings.learn = true; store.saveSettings(S.settings); }
@@ -740,18 +748,20 @@ function renderLearnSheet() {
     const steps = [t('learn.stepPattern'), t('learn.stepWhy'), t('learn.stepResult')];
     const body = tm(L.step === 1 ? s.pattern : L.step === 2 ? s.text : consequence(s));
     html = `
-      <div class="sheet-head">
+      <div class="sheet-head lesson-head">
         <button class="icon-btn" data-sheet="back" aria-label="${t('learn.back')}">${icon('back')}</button>
         <div class="lesson-title"><strong>${esc(t(`tech.${s.technique}.name`))}</strong><small>${esc(techSub(s.technique))}</small></div>
         <button class="icon-btn" data-sheet="fiche" data-t="${L.tech}" aria-label="${t('learn.fiche')}">${icon('book')}</button>
+        <button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button>
       </div>
       <ol class="stepper">${steps.map((t, k) => `<li class="${k + 1 === L.step ? 'on' : k + 1 < L.step ? 'done' : ''}"><button data-sheet="step" data-v="${k + 1}">${k + 1}. ${t}</button></li>`).join('')}</ol>
       <p class="lesson-text ${L.step === 3 ? 'conseq' : ''}">${esc(body)}</p>
       ${L.step === 1 ? `<p class="legend"><i class="lg-a"></i> ${t('learn.legendPattern')} <i class="lg-b"></i> ${t('learn.legendTarget')}</p>` : ''}
       ${L.step === 2 && s.links.length ? `<p class="legend"><i class="lg-strong"></i> ${t('learn.legendStrong')} <i class="lg-weak"></i> ${t('learn.legendWeak')}</p>` : ''}
       ${L.step === 3 ? `<p class="legend">${s.place ? `<i class="lg-place"></i> ${t('learn.legendPlace')}` : `<i class="lg-elim"></i> ${t('learn.legendElim')}`}</p>` : ''}
-      <div class="sheet-actions row">
-        ${list.length > 1 ? `<button class="btn btn-ghost" data-sheet="occ">${icon('next')} ${t('learn.occurrence', { i: L.idx + 1, n: list.length })}</button>` : ''}
+      <div class="sheet-actions row lesson-actions">
+        ${list.length > 1 ? `<button class="btn btn-ghost btn-occ" data-sheet="occ" aria-label="${t('learn.occurrenceAria', { i: L.idx + 1, n: list.length })}">${icon('restart')} ${L.idx + 1}/${list.length}</button>` : ''}
+        <button class="btn btn-ghost" data-sheet="step" data-v="${L.step - 1}" ${L.step > 1 ? '' : 'disabled'}>${icon('back')} ${t('common.previous')}</button>
         ${L.step < 3 ? `<button class="btn btn-primary" data-sheet="step" data-v="${L.step + 1}">${t('common.next')} ${icon('next')}</button>`
           : `<button class="btn btn-primary" data-sheet="apply">${icon('check')} ${t('learn.apply')}</button>`}
       </div>`;
@@ -762,9 +772,10 @@ function renderLearnSheet() {
         <button class="icon-btn" data-sheet="back" aria-label="${t('learn.back')}">${icon('back')}</button>
         <div class="lesson-title"><strong>${esc(t('learn.findTitle', { name: t(`tech.${tk}.name`) }))}</strong><small>${esc(techSub(tk))}</small></div>
         <button class="icon-btn" data-sheet="fiche" data-t="${tk}" aria-label="${t('learn.fiche')}">${icon('book')}</button>
+        <button class="icon-btn" data-sheet="close" aria-label="${t('common.close')}">${icon('close')}</button>
       </div>
       <p class="lesson-text">${esc(t(`lessons.${tk}.idea`))}</p>
-      <p class="muted">${t('learn.findHelp', { count: L.picked.size })}</p>
+      <p class="muted find-help">${t('learn.findHelp', { count: L.picked.size })}</p>
       <p class="find-msg" id="find-msg" aria-live="polite">${esc(L.findMsg ? tm(L.findMsg) : '')}</p>
       <div class="sheet-actions row">
         <button class="btn btn-ghost" data-sheet="find-hint">${icon('bulb')} ${t(['learn.hint1', 'learn.hint2', 'learn.hint3'][Math.min(L.hintLevel, 2)])}</button>
@@ -791,6 +802,7 @@ function renderLearnSheet() {
   }
   root.innerHTML = html;
   hydrateIcons(root);
+  app.dataset.lview = L.view;
 }
 
 function onLearnAction(a, b) {
@@ -812,8 +824,10 @@ function onLearnAction(a, b) {
       bumpMastery(s.technique, 'applied');
       L.view = 'list'; L.tech = null; L.idx = 0;
       persist();
+      if (!wideLayout()) closeSheet();
       if (r.type === 'eliminated') { feedback.complete(); toast(t('toast.eliminated', { count: r.count })); renderGame(); }
       else handlePlace(r);
+      if (!sheetOpen()) return;
       break;
     }
     case 'find-clear': L.picked = new Set(); L.findMsg = ''; break;
@@ -914,6 +928,7 @@ function closeSheet(fromUser = false) {
   S.sheetClose = null; S.sheetAction = null;
   sheet.dataset.kind = '';
   app.dataset.lsheet = '';
+  app.dataset.lview = '';
   setTimeout(() => { if (!sheet.classList.contains('open')) { sheet.hidden = true; sc.hidden = true; } }, 220);
   if (fromUser && cb) cb();
 }
@@ -930,7 +945,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.2.1';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');

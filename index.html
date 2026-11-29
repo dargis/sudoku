@@ -100,6 +100,9 @@
               <span class="stat-label" data-i18n="game.mistakes"></span>
               <span class="mistakes" id="mistakes"></span>
             </div>
+            <button class="learn-pill" id="learn-strip" data-action="learn-open" hidden>
+              <span class="learn-strip-icon" data-icon="cap"></span><span id="learn-count"></span><span class="chev" data-icon="chevron"></span>
+            </button>
             <div class="stat stat-hints">
               <span class="stat-label" data-i18n="game.hints"></span>
               <span class="stat-value" id="hints-used">0</span>
@@ -110,11 +113,6 @@
             </button>
           </div>
 
-          <button class="learn-strip" id="learn-strip" data-action="learn-open" hidden>
-            <span class="learn-strip-icon" data-icon="cap"></span>
-            <span class="learn-strip-text"><strong id="learn-count"></strong><span id="learn-names"></span></span>
-            <span class="chev" data-icon="chevron"></span>
-          </button>
           <div class="board-wrap">
             <div class="board" id="board" role="grid" data-i18n-aria="game.board" tabindex="0"></div>
             <svg class="links" id="links" viewBox="0 0 900 900" aria-hidden="true"></svg>

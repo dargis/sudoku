@@ -9,7 +9,8 @@
     "next": "Next",
     "erase": "Clear",
     "confirm": "Confirm?",
-    "tapAgain": "Tap again to confirm"
+    "tapAgain": "Tap again to confirm",
+    "previous": "Previous"
   },
   "level": {
     "easy": "Easy",
@@ -309,7 +310,6 @@
     "legendWeak": "weak link",
     "legendPlace": "digit to place",
     "legendElim": "eliminated candidates",
-    "occurrence": "Instance {i}/{n}",
     "apply": "Apply",
     "findTitle": "Find: {name}",
     "findHelp": {
@@ -341,7 +341,9 @@
     "preparing": "Preparing an exercise: {name}…",
     "conseqPlace": "Place {d} in {cell}.",
     "conseqElim": "You can remove {parts}.",
-    "conseqPart": "{d} from {cells}"
+    "conseqPart": "{d} from {cells}",
+    "techCount": "Techniques ({count})",
+    "occurrenceAria": "Next instance ({i} of {n})"
   },
   "tech": {
     "fullHouse": {

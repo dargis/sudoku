@@ -278,7 +278,7 @@ button.card:active { transform: scale(.98); }
 .cnotes {
   position: absolute; inset: 6%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); pointer-events: none;
 }
-.cnotes i { font-style: normal; display: grid; place-items: center; font-size: 25cqmin; font-weight: 600; color: var(--ink2); line-height: 1; border-radius: 4px; }
+.cnotes i { font-style: normal; display: grid; place-items: center; font-size: 28cqmin; font-weight: 600; color: var(--ink2); line-height: 1; border-radius: 4px; }
 .cnotes i.hit { background: var(--accent); color: var(--accent-ink); }
 .cnotes i.struck { color: var(--err); text-decoration: line-through; text-decoration-thickness: 2px; }
 .mnotes { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30cqmin; font-weight: 700; color: var(--accent); letter-spacing: -.04em; pointer-events: none; padding: 0 3px; text-align: center; word-break: break-all; line-height: 1; }
@@ -499,19 +499,23 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .toolbar { grid-template-columns: repeat(6, 1fr); }
 .tool-learn .ico { color: var(--good); }
 .tool-learn.on { background: var(--good-soft); color: var(--good); }
-.learn-strip {
-  width: var(--board); min-height: 46px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; text-align: left;
-  border-radius: 14px; background: var(--good-soft); color: var(--ink); transition: transform .15s var(--spring);
+/* Bouton compact « Techniques (n) » : il remplace le compteur d'indices dans la barre d'état. */
+.learn-pill {
+  height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 10px; border-radius: 999px;
+  background: var(--good-soft); color: var(--ink); font-weight: 700; font-size: 13.5px; white-space: nowrap; transition: transform .15s var(--spring);
 }
-.learn-strip:active { transform: scale(.98); }
+.learn-pill:active { transform: scale(.95); }
+.learn-pill.empty { background: var(--bg2); color: var(--ink2); }
+.learn-pill .ico { width: 18px; height: 18px; }
+.learn-pill .chev .ico { width: 15px; height: 15px; color: var(--ink3); }
 .learn-strip-icon { color: var(--good); display: grid; }
-.learn-strip-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.learn-strip-text strong { font-size: 14px; }
-.learn-strip-text span { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app[data-learn="on"] .screen-game { --board: min(calc(100vw - 16px), calc(100dvh - 394px - var(--safe-b) - var(--safe-t)), 560px); }
+.app[data-learn="on"] .stat-hints { display: none; }
+/* Candidats agrandis et plus contrastés en mode Apprentissage. */
+.app[data-learn="on"] .cnotes { inset: 3%; }
+.app[data-learn="on"] .cnotes i { font-size: 31cqmin; font-weight: 700; color: var(--ink); }
 
 /* Candidats fantômes, motif, éliminations */
-.cell.ghost .cnotes i { color: var(--ink3); font-weight: 500; }
+.cell.ghost .cnotes i { color: var(--ink2); font-weight: 600; }
 .cnotes i.pc { color: #fff; background: var(--accent); font-weight: 800; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface); }
 .cnotes i.pc-b { background: #f08c00; }
 [data-theme="contrast"] .cnotes i.pc { color: #000; }
@@ -532,10 +536,27 @@ textarea:focus { outline: none; border-color: var(--accent); }
 @keyframes draw-weak { to { opacity: 1; } }
 .arrow-head { fill: var(--ink2); }
 
-/* Feuille Apprentissage */
-.sheet[data-kind="learn"] { max-height: 40dvh; padding-top: 4px; }
-.app[data-learn="on"][data-lsheet="1"] .screen-game { --board: min(calc(100vw - 16px), calc(60dvh - 164px - var(--safe-t)), 560px); }
+/* Feuille Apprentissage (téléphone) :
+   - liste et fiche : feuille haute, ouverte à la demande, par-dessus le bas de l'écran ;
+   - leçon et « Je cherche » : bandeau compact sous la grille, qui garde sa taille maximale. */
+.sheet[data-kind="learn"] { max-height: 72dvh; padding-top: 4px; }
 .app[data-lsheet="1"] .screen-game .controls-col { visibility: hidden; }
+.app[data-lsheet="1"][data-lview="lesson"] .screen-game, .app[data-lsheet="1"][data-lview="find"] .screen-game {
+  --board: min(calc(100vw - 8px), calc(100dvh - 104px - 196px - var(--safe-t) - var(--safe-b)), 600px); padding-left: 4px; padding-right: 4px;
+}
+.app[data-lsheet="1"][data-lview="lesson"] .sheet[data-kind="learn"], .app[data-lsheet="1"][data-lview="find"] .sheet[data-kind="learn"] {
+  max-height: max(196px, calc(100dvh - var(--board) - 108px - var(--safe-t))); padding: 2px 12px calc(10px + var(--safe-b));
+}
+.app[data-lview="lesson"] .sheet[data-kind="learn"] .sheet-grip, .app[data-lview="find"] .sheet[data-kind="learn"] .sheet-grip { margin: 0 auto 4px; }
+.lesson-head { gap: 2px; margin-bottom: 2px; }
+.lesson-head .icon-btn { width: 40px; height: 40px; }
+.lesson-head .lesson-title strong { font-size: 16px; }
+.lesson-head .lesson-title small { font-size: 11.5px; }
+.lesson-actions { flex-wrap: nowrap !important; margin-top: 8px !important; }
+.lesson-actions .btn { min-height: 44px; padding: 0 12px; font-size: 14.5px; }
+.lesson-actions .btn-occ { flex: 0 0 auto !important; }
+.lesson-actions .btn:disabled { opacity: .4; }
+.find-help { margin: 2px; font-size: 13px; }
 .sheet[data-kind="learn"] .sheet-head { margin-bottom: 4px; }
 .sheet[data-kind="learn"] .sheet-actions { margin-top: 10px; }
 .sheet h2 .ico { color: var(--good); vertical-align: -3px; }
@@ -557,11 +578,11 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .lesson-title { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; }
 .lesson-title strong { font-size: 18px; }
 .lesson-title small { font-size: 12px; color: var(--ink3); }
-.stepper { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.stepper button { width: 100%; min-height: 40px; border-radius: 10px; background: var(--bg2); font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.stepper { list-style: none; padding: 0; margin: 2px 0 2px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stepper button { width: 100%; min-height: 34px; border-radius: 10px; background: var(--bg2); font-size: 12.5px; font-weight: 700; color: var(--ink2); }
 .stepper li.done button { color: var(--good); }
 .stepper li.on button { background: var(--accent); color: var(--accent-ink); }
-.lesson-text { font-size: 15px; line-height: 1.5; margin: 10px 2px 4px; animation: fade-in .3s var(--ease); }
+.lesson-text { font-size: 15px; line-height: 1.45; margin: 8px 2px 2px; animation: fade-in .3s var(--ease); }
 .lesson-text.conseq { font-weight: 700; color: var(--good); }
 .legend { font-size: 12.5px; color: var(--ink2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 2px; }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 6px; }
@@ -574,9 +595,14 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .fiche dt { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); font-weight: 800; margin-top: 12px; }
 .fiche dd { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
-  .app[data-learn="on"] .screen-game, .app[data-learn="on"][data-lsheet="1"] .screen-game { --board: min(calc(100dvh - 186px), 640px); }
-  .sheet[data-kind="learn"] { bottom: 24px; left: auto; right: max(24px, calc(50vw - 576px)); width: 400px; max-height: calc(100dvh - 120px); transform: translateY(30px); }
+  /* Grand écran : grille à gauche (plus grande qu'en partie), panneau repliable à droite. */
+  .app[data-learn="on"] .screen-game, .app[data-learn="on"][data-lsheet="1"] .screen-game { --board: min(calc(100dvh - 130px), calc(100vw - 520px), 760px); }
+  .sheet[data-kind="learn"] { bottom: 24px; left: auto; right: max(24px, calc(50vw - 600px)); width: 400px; max-height: calc(100dvh - 120px); transform: translateY(30px); }
+  .app[data-lsheet="1"][data-lview] .sheet[data-kind="learn"] { max-height: calc(100dvh - 120px); padding: 18px 20px; }
   .sheet[data-kind="learn"].open { transform: translateY(0); }
   .app[data-lsheet="1"] .screen-game .controls-col { visibility: visible; }
 }
 @media (max-width: 380px) { .tool { font-size: 10px; } }
+@media (max-width: 420px) {
+  .app[data-learn="on"] #mistakes-wrap .stat-label { display: none; }
+}

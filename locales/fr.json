@@ -9,7 +9,8 @@
     "next": "Suivant",
     "erase": "Effacer",
     "confirm": "Confirmer ?",
-    "tapAgain": "Toucher encore pour confirmer"
+    "tapAgain": "Toucher encore pour confirmer",
+    "previous": "Précédent"
   },
   "level": {
     "easy": "Facile",
@@ -310,7 +311,6 @@
     "legendWeak": "lien faible",
     "legendPlace": "chiffre à placer",
     "legendElim": "candidats éliminés",
-    "occurrence": "Occurrence {i}/{n}",
     "apply": "Appliquer",
     "findTitle": "Trouve : {name}",
     "findHelp": {
@@ -342,7 +342,9 @@
     "preparing": "Préparation d’un exercice : {name}…",
     "conseqPlace": "On place le {d} en {cell}.",
     "conseqElim": "On peut retirer {parts}.",
-    "conseqPart": "le {d} de {cells}"
+    "conseqPart": "le {d} de {cells}",
+    "techCount": "Techniques ({count})",
+    "occurrenceAria": "Occurrence suivante ({i} sur {n})"
   },
   "tech": {
     "fullHouse": {
