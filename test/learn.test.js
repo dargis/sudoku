@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeCandidates, bit, ROWS, popcount } from '../src/engine/core.js';
+import { computeCandidates, bit, ROWS, UNITS, BOXES, popcount } from '../src/engine/core.js';
 import { TECHNIQUES, TECHNIQUE_KEYS, findTechnique, findAll, consequence } from '../src/engine/logic.js';
 import { generateExercise, generate } from '../src/engine/generator.js';
 import { t, tm } from '../src/i18n.js';
@@ -83,10 +83,16 @@ function analyse(g) {
   const st = g.learningCandidates();
   return { ...st, res: g.visibleSteps(findAll(st.vals, st.cands, { maxPer: 12 }), st.shown) };
 }
-/** Aucune étape n'utilise un candidat que le joueur ne voit pas. */
+/** Aucune étape n'utilise un candidat que le joueur ne voit pas, ni une case dont les notes sont fausses. */
 function assertOnlyVisible(g, res, shown) {
+  const bad = (c) => shown[c] && !(shown[c] & bit(g.solution[c]));
   for (const steps of Object.values(res)) {
     for (const s of steps) {
+      if (!['nakedSingle', 'nakedPair', 'nakedTriple', 'nakedQuad', 'xyWing', 'xyzWing', 'uniqueRectangle'].includes(s.technique)) {
+        const units = ['pointing', 'claiming'].includes(s.technique) ? s.units.slice(0, 1) : s.units;
+        for (const u of units) for (const c of UNITS[u]) assert.ok(!bad(c), `${s.technique} : s'appuie sur des notes fausses en ${c}`);
+      }
+      for (const c of s.cells) assert.ok(!bad(c), `${s.technique} : motif sur des notes fausses en ${c}`);
       for (const { cell, digit } of s.pcands) {
         const isFreePlace = s.place && s.place.cell === cell && !shown[cell];
         assert.ok(isFreePlace || shown[cell] & bit(digit), `${s.technique} : candidat ${digit} invisible en ${cell}`);
@@ -180,3 +186,41 @@ test('textes du moteur (motif, raisonnement, conséquence) complets dans chaque 
     }
   });
 });
+
+test('apprentissage : le singleton caché de la capture n’est plus proposé (notes incomplètes dans le bloc)', () => {
+  // Bloc 7 : une case sans notes, et des cases dont les notes oublient le bon chiffre (dont le 8).
+  const p = generate('hard', { seed: 5 });
+  const g = new Game({ puzzle: p.puzzle, solution: p.solution, level: 'hard' });
+  g.fastNotes();
+  const box = BOXES[6];
+  const empties = box.filter((c) => !g.values[c]);
+  assert.ok(empties.length >= 3);
+  const [target, ...others] = empties;
+  const d = g.solution[target];
+  // Le joueur a « oublié » le bon chiffre dans une autre case du bloc, et retiré d de toutes les autres.
+  for (const c of others) g.corner[c] &= ~bit(d);
+  const victim = others.find((c) => g.solution[c] !== d);
+  g.corner[victim] = bit(d === 9 ? 1 : 9) & ~bit(g.solution[victim]) || bit(((g.solution[victim]) % 9) + 1);
+  g.corner[target] = 0;
+  const { res, shown } = analyse(g);
+  for (const s of res.hiddenSingle || []) assert.ok(!(s.units.includes(24) && s.place.cell === target), 'singleton caché fondé sur des notes fausses');
+  assertOnlyVisible(g, res, shown);
+});
+
+test('apprentissage : une paire nue reste proposée malgré des notes incomplètes ailleurs dans l’unité', () => {
+  const { g } = exerciseGame('nakedPair', 4242);
+  const before = analyse(g).res.nakedPair;
+  assert.ok(before?.length);
+  const s0 = before[0];
+  const u = s0.units[0];
+  // Ailleurs dans l'unité : une case sans notes, et une autre dont les notes oublient le bon chiffre.
+  const others = UNITS[u].filter((c) => !g.values[c] && !s0.cells.includes(c));
+  const keep = others.filter((c) => s0.eliminations.some((e) => e.cell === c));
+  const spare = others.filter((c) => !keep.includes(c));
+  if (spare[0] != null) g.corner[spare[0]] = 0;
+  if (spare[1] != null) g.corner[spare[1]] &= ~bit(g.solution[spare[1]]) || g.corner[spare[1]];
+  const after = analyse(g);
+  assert.ok((after.res.nakedPair || []).some((s) => s.cells.join() === s0.cells.join()), 'paire nue toujours proposée');
+  assertOnlyVisible(g, after.res, after.shown);
+});
+

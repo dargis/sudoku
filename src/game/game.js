@@ -6,6 +6,9 @@ import { nextStep, applyStep } from '../engine/logic.js';
 export const DEFAULT_MAX_MISTAKES = 3;
 const HISTORY_LIMIT = 1000;
 
+/** Techniques dont la validité ne dépend que des notes des cases du motif. */
+const NOTES_OF_CELLS_ONLY = new Set(['nakedSingle', 'nakedPair', 'nakedTriple', 'nakedQuad', 'xyWing', 'xyzWing', 'uniqueRectangle']);
+
 export class Game {
   /**
    * @param {{puzzle:number[], solution:number[], level:string, mode?:string, maxMistakes?:number, id?:string, label?:string}} init
@@ -282,6 +285,30 @@ export class Game {
    */
   visibleSteps(all, shown) {
     const out = {};
+    // Cases dont les notes excluent le bon chiffre : tout raisonnement qui s'appuie sur elles est faux,
+    // même si sa conclusion tombe juste par hasard. On écarte donc chaque étape qui les utilise.
+    const bad = new Set();
+    for (let i = 0; i < 81; i++) if (shown[i] && !(shown[i] & bit(this.solution[i]))) bad.add(i);
+    const unitsOf = (i) => [rowOf(i), 9 + colOf(i), 18 + boxOf(i)];
+    const relies = (s) => {
+      if (!bad.size) return false;
+      const used = new Set([...s.cells, ...s.pcands.map((p) => p.cell)]);
+      // Les sous-ensembles « nus », ailes et rectangles ne dépendent que des notes de leurs propres cases :
+      // une note manquante ailleurs dans l'unité ne les rend pas faux.
+      if (!NOTES_OF_CELLS_ONLY.has(s.technique)) {
+        // Pointage / réduction : seule la première unité (bloc, ou ligne) porte le raisonnement.
+        const units = ['pointing', 'claiming'].includes(s.technique) ? s.units.slice(0, 1) : s.units || [];
+        for (const u of units) for (const c of UNITS[u]) used.add(c);
+      }
+      // Un lien fort (deux seules places dans une unité) dépend de toutes les cases de cette unité.
+      for (const l of s.links || []) {
+        if (!l.strong) continue;
+        const ub = unitsOf(l.b);
+        for (const u of unitsOf(l.a)) if (ub.includes(u)) for (const c of UNITS[u]) used.add(c);
+      }
+      for (const c of used) if (bad.has(c)) return true;
+      return false;
+    };
     for (const [k, steps] of Object.entries(all)) {
       const ok = [];
       for (const s of steps) {
@@ -294,6 +321,7 @@ export class Game {
           if (this.solution[s.place.cell] !== s.place.digit) continue;
           if (shown[s.place.cell] && !(shown[s.place.cell] & bit(s.place.digit))) continue;
         }
+        if (relies(s)) continue;
         const eliminations = s.eliminations.filter(({ cell, digit }) => shown[cell] & bit(digit));
         if (!s.place && !eliminations.length) continue;
         if (eliminations.some(({ cell, digit }) => this.solution[cell] === digit)) continue;
