@@ -714,6 +714,11 @@ function learnNotices() {
   if (!i.noted && i.empty) items.push(t('learn.noNotes'));
   else if (i.missingNotes) items.push(t('learn.partialNotes', { count: i.missingNotes }));
   if (i.conflicts.length) items.push(t('learn.conflictNotes', { count: i.conflicts.length, d: i.conflicts[0].digit, cell: { $c: i.conflicts[0].cell } }));
+  for (const x of (i.contradictions || []).slice(0, 2)) {
+    items.push(x.type === 'twin'
+      ? t('learn.twinNotes', { cells: { $cs: x.cells }, d: x.digit, unit: { $u: x.unit } })
+      : t('learn.nowhereNotes', { d: x.digit, unit: { $u: x.unit } }));
+  }
   if (i.excludesSolution) items.push(t('learn.wrongNotes'));
   if (i.wrongValues) items.push(t('learn.wrongValues'));
   if (!items.length) return '';

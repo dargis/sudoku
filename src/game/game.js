@@ -9,6 +9,44 @@ const HISTORY_LIMIT = 1000;
 /** Techniques dont la validité ne dépend que des notes des cases du motif. */
 const NOTES_OF_CELLS_ONLY = new Set(['nakedSingle', 'nakedPair', 'nakedTriple', 'nakedQuad', 'xyWing', 'xyzWing', 'uniqueRectangle']);
 
+/**
+ * Contradictions visibles dans les notes du joueur, établies sans la solution (seulement ce qu'il voit) :
+ * - 'twin' : deux cases d'une même unité n'ont plus qu'un seul et même candidat (elles ne peuvent pas
+ *   valoir toutes deux ce chiffre) ;
+ * - 'nowhere' : dans une unité dont toutes les cases vides sont notées, un chiffre manquant n'apparaît
+ *   dans aucune note (il n'a plus aucune place).
+ * Une case qui a des notes ne garde comme candidats que ses notes non contredites par un chiffre posé.
+ * @returns {{type:'twin'|'nowhere', unit:number, digit:number, cells:number[]}[]}
+ */
+export function noteContradictions(vals, shown) {
+  const live = shown.map((m, i) => {
+    if (vals[i] || !m) return m;
+    let r = m;
+    for (const p of PEERS[i]) if (vals[p]) r &= ~bit(vals[p]);
+    return r;
+  });
+  const out = [];
+  UNITS.forEach((unit, u) => {
+    const empties = unit.filter((c) => !vals[c]);
+    const singles = new Map();
+    for (const c of empties) {
+      if (!shown[c] || popcount(live[c]) !== 1) continue;
+      const d = Math.log2(live[c]) + 1;
+      if (!singles.has(d)) singles.set(d, []);
+      singles.get(d).push(c);
+    }
+    for (const [d, cells] of singles) if (cells.length > 1) out.push({ type: 'twin', unit: u, digit: d, cells });
+    if (empties.length && empties.every((c) => shown[c])) {
+      const placed = unit.reduce((m, c) => (vals[c] ? m | bit(vals[c]) : m), 0);
+      const noted = empties.reduce((m, c) => m | live[c], 0);
+      for (let d = 1; d <= 9; d++) {
+        if (!(placed & bit(d)) && !(noted & bit(d))) out.push({ type: 'nowhere', unit: u, digit: d, cells: empties });
+      }
+    }
+  });
+  return out;
+}
+
 export class Game {
   /**
    * @param {{puzzle:number[], solution:number[], level:string, mode?:string, maxMistakes?:number, id?:string, label?:string}} init
@@ -255,7 +293,8 @@ export class Game {
    * - cands : état passé au moteur ; une case sans notes y vaut « tous les chiffres » (inconnu), ce qui ne
    *   permet aucune déduction fausse, et les étapes qui s'appuieraient dessus sont ensuite écartées
    *   (voir visibleSteps) ;
-   * - info : notes absentes, notes en conflit avec un chiffre posé, notes qui excluent le bon chiffre.
+   * - info : notes absentes, notes en conflit avec un chiffre posé, notes qui excluent le bon chiffre,
+   *   notes qui se contredisent entre elles (noteContradictions).
    * La solution ne sert jamais à construire l'état ; elle sert seulement de garde-fou (visibleSteps).
    */
   learningCandidates() {
@@ -276,6 +315,7 @@ export class Game {
     }
     // Doublons (une même note peut contredire plusieurs chiffres identiques).
     info.conflicts = info.conflicts.filter((c, k, a) => a.findIndex((x) => x.cell === c.cell && x.digit === c.digit) === k);
+    info.contradictions = noteContradictions(vals, shown);
     return { vals, cands, shown, info };
   }
   /**
@@ -290,6 +330,15 @@ export class Game {
     const bad = new Set();
     for (let i = 0; i < 81; i++) if (shown[i] && !(shown[i] & bit(this.solution[i]))) bad.add(i);
     const unitsOf = (i) => [rowOf(i), 9 + colOf(i), 18 + boxOf(i)];
+    // Notes qui se contredisent (ex. deux cases d'une ligne réduites au même seul candidat) : aucune
+    // technique ne doit s'appuyer sur la zone touchée, même si sa conclusion est juste par hasard.
+    // Établi sans la solution, pour que l'indice ne soit jamais logiquement impossible à l'écran.
+    const vals = this.values.map((v, i) => (this.isWrong(i) ? 0 : v));
+    const contradicted = new Set();
+    for (const { unit } of noteContradictions(vals, shown)) for (const c of UNITS[unit]) contradicted.add(c);
+    const touchesContradiction = (s) => contradicted.size > 0 && [
+      ...s.cells, ...s.pcands.map((p) => p.cell), ...s.eliminations.map((e) => e.cell), ...(s.place ? [s.place.cell] : []),
+    ].some((c) => contradicted.has(c));
     const relies = (s) => {
       if (!bad.size) return false;
       const used = new Set([...s.cells, ...s.pcands.map((p) => p.cell)]);
@@ -321,7 +370,7 @@ export class Game {
           if (this.solution[s.place.cell] !== s.place.digit) continue;
           if (shown[s.place.cell] && !(shown[s.place.cell] & bit(s.place.digit))) continue;
         }
-        if (relies(s)) continue;
+        if (relies(s) || touchesContradiction(s)) continue;
         const eliminations = s.eliminations.filter(({ cell, digit }) => shown[cell] & bit(digit));
         if (!s.place && !eliminations.length) continue;
         if (eliminations.some(({ cell, digit }) => this.solution[cell] === digit)) continue;

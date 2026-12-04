@@ -5,7 +5,7 @@ import { TECHNIQUES, TECHNIQUE_KEYS, findTechnique, findAll, consequence } from 
 import { generateExercise, generate } from '../src/engine/generator.js';
 import { t, tm } from '../src/i18n.js';
 import { LOCALES, eachLanguage, assertRendered } from './locales.js';
-import { Game } from '../src/game/game.js';
+import { Game, noteContradictions } from '../src/game/game.js';
 
 const rendered = [];
 const checkSteps = (steps, solution) => {
@@ -224,3 +224,40 @@ test('apprentissage : une paire nue reste proposée malgré des notes incomplèt
   assertOnlyVisible(g, after.res, after.shown);
 });
 
+
+test('apprentissage : pas de singleton nu quand deux cases de la même ligne n’ont plus que le même candidat (capture)', () => {
+  // Grille de la capture : ligne 1 = 4 2 6 9 . . . 7 3, L1C5 et L1C6 n'ont plus que la note 5.
+  const puzzle = [...'4269...733....4.291..23.654741..3...2.3.7..419....273.83..26.1.51.8..3..6..3.14..'].map((c) => (c === '.' ? 0 : +c));
+  const solution = [...'426915873358764129179238654741583296283679541965142738837426915514897362692351487'].map(Number);
+  const g = new Game({ puzzle, solution, level: 'extreme' });
+  g.fastNotes();
+  const [c5, c6, c7] = [4, 5, 6];
+  g.corner[c5] = bit(5); g.corner[c6] = bit(5); g.corner[c7] = bit(1) | bit(8);
+  // Avant la correction : « Singleton nu : L1C6 n'a plus qu'un seul candidat (5) » était proposé.
+  const { res, shown, info } = analyse(g);
+  assert.ok(info.contradictions.some((x) => x.type === 'twin' && x.digit === 5 && x.cells.join() === '4,5' && x.unit === 0));
+  for (const steps of Object.values(res)) {
+    for (const s of steps) {
+      const touched = [...s.cells, ...s.pcands.map((p) => p.cell), ...s.eliminations.map((e) => e.cell), ...(s.place ? [s.place.cell] : [])];
+      assert.ok(!touched.some((c) => c < 9), `${s.technique} : s'appuie sur la ligne 1 contradictoire`);
+    }
+  }
+  assert.ok(!(res.nakedSingle || []).some((s) => s.place.cell === c6), 'singleton nu impossible en L1C6');
+  assertOnlyVisible(g, res, shown);
+  // Notes corrigées (L1C5 = {1, 8}) : le singleton nu en L1C6 redevient légitime.
+  g.corner[c5] = bit(1) | bit(8);
+  const fixed = analyse(g);
+  assert.equal(fixed.info.contradictions.length, 0);
+  assert.ok((fixed.res.nakedSingle || []).some((s) => s.place.cell === c6 && s.place.digit === 5));
+});
+
+test('apprentissage : un chiffre sans aucune place dans une unité notée est signalé', () => {
+  const vals = new Array(81).fill(0);
+  const shown = new Array(81).fill(0);
+  for (const c of ROWS[0]) shown[c] = 0x1ff & ~bit(7);
+  const x = noteContradictions(vals, shown);
+  assert.ok(x.some((k) => k.type === 'nowhere' && k.unit === 0 && k.digit === 7));
+  // Une case sans notes : rien n'est affirmé sur l'unité.
+  shown[3] = 0;
+  assert.ok(!noteContradictions(vals, shown).some((k) => k.type === 'nowhere' && k.unit === 0));
+});
