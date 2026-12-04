@@ -102,6 +102,7 @@ function fmtParam(v) {
   if ('$u' in v) return unitName(v.$u, false);
   if ('$U' in v) return unitName(v.$U, true);
   if ('$d' in v) return listFormat(v.$d.map(String));
+  if ('$chain' in v) return v.$chain.map((x, k) => (k ? (k % 2 ? ' = ' : ' − ') : '') + `(${x.d})` + fmtParam({ $c: x.c })).join('');
   if ('$t' in v) return t(v.$t, v.p || {});
   return String(v);
 }

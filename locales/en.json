@@ -490,6 +490,35 @@
       "alt": "",
       "pattern": "X-Chain on {d} from {s} to {e}: alternating strong and weak links.",
       "why": "A strong link (only two places for {d} in a unit) means “if one is not {d}, the other is”. Following the chain from {s}: if it is not {d}, the next cell is, the one after is not… up to {e}, which is. So {s} or {e} is a {d}, and cells that see both ends lose {d}."
+    },
+    "xyChain": {
+      "name": "XY-Chain",
+      "alt": "",
+      "pattern": "XY-Chain of {n} two-candidate cells, from {s} to {e}, on {ds}.",
+      "why": "Read the chain as: {chain}. “=” is a strong link: the two candidates of one two-candidate cell (if one is false, the other is true). “−” is a weak link: the same digit in two cells that see each other (if one is true, the other is false). If {s} is not {ds}, each link forces the next one up to {e}, which is then {de}. {end}"
+    },
+    "aic": {
+      "name": "Alternating Inference Chain",
+      "alt": "AIC",
+      "pattern": "Alternating inference chain from {ds} in {s} to {de} in {e}, across several digits.",
+      "why": "Read the chain as: {chain}. “=” is a strong link (if one is false, the other is true: only two places for a digit in a unit, or only two candidates in a cell). “−” is a weak link (if one is true, the other is false). If {ds} is not in {s}, each link forces the next one up to {de} in {e}, which is then true. {end}",
+      "end_peers": "So {s} or {e} is {ds}, and cells that see both ends lose {ds}.",
+      "end_cell": "So {s} is {ds} or {de}, and its other candidates go.",
+      "end_see": "So {s} is {ds} or {e} is {de}. Since these two cells see each other, {e} cannot be {ds} and {s} cannot be {de}."
+    },
+    "medusa3d": {
+      "name": "3D Medusa",
+      "alt": "",
+      "pattern": "A network of strong links across several digits ({n} cells), coloured alternately blue and orange.",
+      "whyCell": "Every strong link joins two candidates, exactly one of which is true: either all blue candidates are true, or all orange ones are. But {c1} holds two {color} candidates ({d1} and {d2}), and a cell cannot hold two digits. So {color} is false everywhere.",
+      "whyUnit": "Every strong link joins two candidates, exactly one of which is true: either all blue candidates are true, or all orange ones are. But {d1} is {color} in both {c1} and {c2}, which see each other: they cannot both be true. So {color} is false everywhere.",
+      "whyTrap": "Every strong link joins two candidates, exactly one of which is true: either all blue candidates are true, or all orange ones are. An uncoloured candidate that would be eliminated either way (it sees the same digit in blue and in orange, or its cell already holds one colour and it sees the other) must be false."
+    },
+    "alsXz": {
+      "name": "ALS-XZ",
+      "alt": "Almost Locked Sets",
+      "pattern": "Two almost locked sets: A = {A} ({da}) and B = {B} ({db}), linked by {x}, sharing {z}.",
+      "why": "An almost locked set (ALS) is N cells of one unit holding N + 1 candidates: if it loses one candidate, its cells are locked on the others. A lies in {ua}, B in {ub}. Every {x} in A sees every {x} in B, so {x} cannot be in both. One set therefore loses {x} and becomes locked, and it must then contain a {z}. {z} is in A or in B, so any cell that sees every {z} of A and B loses it."
     }
   },
   "lessons": {
@@ -624,6 +653,30 @@
       "spot": "Start from a conjugate pair and hop from strong link to weak link; the chain must start and end with a strong link.",
       "why": "One of the two ends has to be the digit, so cells that see both ends lose it.",
       "tip": "The Skyscraper and the 2-String Kite are three-link X-Chains."
+    },
+    "xyChain": {
+      "idea": "A sequence of two-candidate cells, each one seeing the next and sharing a digit with it.",
+      "spot": "Start from an {A,B} cell and hop from bivalue cell to bivalue cell through a shared digit; stop when the last cell holds A again.",
+      "why": "If the first cell is not A, each cell forces the next one, up to the last, which is A. One of the two ends is A, so cells that see both ends lose A.",
+      "tip": "The XY-Wing is a three-cell XY-Chain. Here it takes four cells or more."
+    },
+    "aic": {
+      "idea": "A chain that alternates strong and weak links between candidates, switching digits when needed.",
+      "spot": "Mix conjugate pairs (two places for a digit in a unit) and two-candidate cells. The chain starts and ends with a strong link.",
+      "why": "If the first candidate is false, each link forces the next one, up to the last, which is true. One of the two ends is true, so anything that contradicts both ends at once is false.",
+      "tip": "This is the Swiss-army knife: the X-Chain, the XY-Chain, the XY-Wing and the W-Wing are all special cases."
+    },
+    "medusa3d": {
+      "idea": "Simple Coloring extended to every digit: two-candidate cells let the colouring switch digits.",
+      "spot": "Colour one candidate blue, then move to candidates joined by a strong link (conjugate pair or bivalue cell), alternating blue and orange.",
+      "why": "One whole colour is true, the other false. If a colour appears twice in a cell, or twice for the same digit in a unit, it is false. A candidate that both colours would eliminate goes.",
+      "tip": "The bigger the network, the likelier it contradicts itself: colour as far as you can before concluding."
+    },
+    "alsXz": {
+      "idea": "Two groups of N cells with N + 1 candidates, linked by a digit X that cannot be in both.",
+      "spot": "Look for groups within one unit with one candidate too many (a bivalue cell is one). You need a digit X whose copies in the two groups all see each other, and a second digit Z common to both.",
+      "why": "One group loses X and becomes locked, so it contains Z. Z is in one or the other, so any cell that sees all their Zs loses it.",
+      "tip": "The XY-Wing is an ALS-XZ: one bivalue cell and a two-cell group."
     }
   },
   "board": {

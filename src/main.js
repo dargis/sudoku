@@ -636,8 +636,14 @@ function drawLinks() {
   if (svg.dataset.k === k) return;
   svg.dataset.k = k;
   svg.innerHTML = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrow-head"/></marker></defs>` +
-    s.links.map((l, n) => {
-      const [x1, y1] = candPoint(l.a, l.digit), [x2, y2] = candPoint(l.b, l.digit);
+    s.links.map((l, n, all) => {
+      const pace = Math.min(1, 12 / all.length); // longs réseaux (Coloriage 3D) : animation plafonnée
+      const [x1, y1] = candPoint(l.a, l.da ?? l.digit), [x2, y2] = candPoint(l.b, l.db ?? l.digit);
+      if (l.a === l.b) {
+        // Lien entre deux candidats d'une même case (chaînes multi-chiffres) : trait court, sans flèche.
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len, sh = 8;
+        return `<path class="link ${l.strong ? 'strong' : 'weak'}" style="--n:${(n * pace).toFixed(2)}" d="M${(x1 + ux * sh).toFixed(1)} ${(y1 + uy * sh).toFixed(1)} L${(x2 - ux * sh).toFixed(1)} ${(y2 - uy * sh).toFixed(1)}" pathLength="100"/>`;
+      }
       // Légère courbe : plus lisible quand plusieurs liens se croisent.
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
       const bend = Math.min(60, len * 0.18);
@@ -646,7 +652,7 @@ function drawLinks() {
       const sh = 13;
       const a = Math.atan2(cy - y1, cx - x1), b = Math.atan2(cy - y2, cx - x2);
       const p1 = [x1 + Math.cos(a) * sh, y1 + Math.sin(a) * sh], p2 = [x2 + Math.cos(b) * sh, y2 + Math.sin(b) * sh];
-      return `<path class="link ${l.strong ? 'strong' : 'weak'}" style="--n:${n}" d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" marker-end="url(#arr)" pathLength="100"/>`;
+      return `<path class="link ${l.strong ? 'strong' : 'weak'}" style="--n:${(n * pace).toFixed(2)}" d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" marker-end="url(#arr)" pathLength="100"/>`;
     }).join('');
 }
 
@@ -876,7 +882,7 @@ function togglePick(i) {
 function checkFind() {
   const occs = learnData()[L.tech] || [];
   const picked = [...L.picked];
-  const loose = ['simpleColoring', 'xChain'].includes(L.tech);
+  const loose = ['simpleColoring', 'xChain', 'xyChain', 'medusa3d', 'aic', 'alsXz'].includes(L.tech);
   const match = occs.findIndex((o) => {
     const set = new Set(o.cells);
     if (!loose) return o.cells.length === picked.length && picked.every((c) => set.has(c));
@@ -967,7 +973,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.3.0';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');
