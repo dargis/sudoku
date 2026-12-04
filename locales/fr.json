@@ -355,6 +355,8 @@
       "other": "{count} notes contredisent un chiffre déjà posé (par exemple le {d} en {cell})."
     },
     "wrongNotes": "Certaines de tes notes excluent le bon chiffre : des techniques peuvent manquer. Le bouton Indice t’aide à trouver la case.",
+    "twinNotes": "Tes notes se contredisent : {cells} n’ont plus que le {d} dans {unit}. Les techniques de cette zone sont masquées tant que ce n’est pas corrigé.",
+    "nowhereNotes": "D’après tes notes, le {d} n’a plus aucune place dans {unit}. Les techniques de cette zone sont masquées tant que ce n’est pas corrigé.",
     "wrongValues": "Des chiffres en rouge sont faux : corrige-les pour une analyse complète.",
     "fillNotes": "Remplir les notes"
   },

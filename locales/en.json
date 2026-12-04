@@ -354,6 +354,8 @@
       "other": "{count} notes contradict a digit already placed (for example {d} in {cell})."
     },
     "wrongNotes": "Some of your notes rule out the correct digit, so some techniques may be missing. The Hint button can help you find the cell.",
+    "twinNotes": "Your notes contradict each other: {cells} both have only {d} left in {unit}. Techniques in this area are hidden until it is fixed.",
+    "nowhereNotes": "According to your notes, {d} has no place left in {unit}. Techniques in this area are hidden until it is fixed.",
     "wrongValues": "Some digits in red are wrong: fix them for a complete analysis.",
     "fillNotes": "Fill in notes"
   },
