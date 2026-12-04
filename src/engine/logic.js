@@ -1,4 +1,4 @@
-// Solveur « humain » : 22 techniques de déduction nommées et expliquées.
+// Solveur « humain » : 26 techniques de déduction nommées et expliquées.
 // Sert à noter la difficulté, à produire des indices et à alimenter le mode Apprentissage.
 //
 // Chaque technique peut renvoyer TOUTES ses occurrences (mode Apprentissage) ou
@@ -40,6 +40,10 @@ export const TECHNIQUES = {
   simpleColoring: { level: 4 },
   jellyfish: { level: 4 },
   xChain: { level: 4 },
+  xyChain: { level: 4 },
+  medusa3d: { level: 4 },
+  aic: { level: 4 },
+  alsXz: { level: 4 },
 };
 export const TECHNIQUE_KEYS = Object.keys(TECHNIQUES);
 
@@ -515,6 +519,242 @@ function xChain(vals, cands, out, max) {
   return false;
 }
 
+// ================================================================ Chaînes multi-chiffres
+// Un nœud est un candidat (case, chiffre), numéroté cell * 9 + (chiffre - 1).
+const nodeOf = (cell, d) => cell * 9 + d - 1;
+const nCell = (n) => (n / 9) | 0;
+const nDigit = (n) => (n % 9) + 1;
+/** Graphe des liens forts et faibles entre candidats. bivalueOnly : liens forts de case seulement (chaîne XY). */
+function inferenceGraph(vals, cands, { bivalueOnly = false } = {}) {
+  const strong = new Map(), weak = new Map();
+  const add = (m, a, b, kind) => { if (!m.has(a)) m.set(a, []); m.get(a).push({ to: b, kind }); };
+  for (let i = 0; i < 81; i++) {
+    if (vals[i] || !cands[i]) continue;
+    const ds = digitsOf(cands[i]);
+    for (const d of ds) {
+      const n = nodeOf(i, d);
+      strong.set(n, strong.get(n) || []);
+      for (const e of ds) if (e !== d) add(weak, n, nodeOf(i, e), 'cell');
+      for (const p of PEERS[i]) if (!vals[p] && cands[p] & bit(d)) add(weak, n, nodeOf(p, d), 'unit');
+    }
+    if (ds.length === 2) { add(strong, nodeOf(i, ds[0]), nodeOf(i, ds[1]), 'cell'); add(strong, nodeOf(i, ds[1]), nodeOf(i, ds[0]), 'cell'); }
+  }
+  if (!bivalueOnly) {
+    for (let d = 1; d <= 9; d++) {
+      for (const { a, b } of conjugates(vals, cands, d)) {
+        const na = nodeOf(a, d), nb = nodeOf(b, d);
+        if (!strong.get(na).some((l) => l.to === nb)) { add(strong, na, nb, 'unit'); add(strong, nb, na, 'unit'); }
+      }
+    }
+  }
+  return { strong, weak };
+}
+/** Éliminations permises par une chaîne dont l'une des extrémités s ou e est vraie. */
+function chainEliminations(vals, cands, s, e, onChain) {
+  const cs = nCell(s), ds = nDigit(s), ce = nCell(e), de = nDigit(e);
+  const out = [];
+  const ok = (cell, d) => !onChain.has(nodeOf(cell, d)) && !vals[cell] && cands[cell] & bit(d);
+  if (ds === de) {
+    for (const cell of seeingAll(vals, cands, ds, [cs, ce])) if (ok(cell, ds)) out.push({ cell, digit: ds });
+    return { kind: 'peers', elim: out };
+  }
+  if (cs === ce) {
+    for (const d of digitsOf(cands[cs])) if (d !== ds && d !== de && ok(cs, d)) out.push({ cell: cs, digit: d });
+    return { kind: 'cell', elim: out };
+  }
+  if (sees(cs, ce)) {
+    if (ok(ce, ds)) out.push({ cell: ce, digit: ds });
+    if (ok(cs, de)) out.push({ cell: cs, digit: de });
+  }
+  return { kind: 'see', elim: out };
+}
+/**
+ * Recherche en largeur de chaînes d'inférences alternées (fort, faible, fort…, fort).
+ * accept(path, links) filtre les chaînes (par ex. « mélange au moins deux chiffres »).
+ * onFound reçoit les chaînes de la plus courte à la plus longue ; il renvoie true pour arrêter.
+ */
+function searchChains(vals, cands, graph, { maxLinks, minLinks, accept, onFound }) {
+  const starts = [...graph.strong.keys()].filter((n) => graph.strong.get(n).length);
+  const found = [];
+  for (const s of starts) {
+    // états : nœud * 2 + parité (0 = on suppose le nœud faux, 1 = il est alors vrai)
+    const prev = new Map([[s * 2, -1]]);
+    const kindOf = new Map();
+    let frontier = [s * 2];
+    for (let depth = 0; depth < maxLinks && frontier.length; depth++) {
+      const next = [];
+      for (const st of frontier) {
+        const n = st >> 1, p = st & 1;
+        for (const { to, kind } of (p === 0 ? graph.strong.get(n) : graph.weak.get(n)) || []) {
+          const ns = to * 2 + (1 - p);
+          if (prev.has(ns)) continue;
+          prev.set(ns, st); kindOf.set(ns, kind);
+          next.push(ns);
+          if (p !== 0 || depth + 1 < minLinks) continue;
+          // fin de lien fort : s est vrai ou `to` est vrai
+          const path = [], links = [];
+          for (let x = ns; x !== -1; x = prev.get(x)) { path.push(x >> 1); if (prev.get(x) !== -1) links.push(kindOf.get(x)); }
+          path.reverse(); links.reverse();
+          if (new Set(path).size !== path.length || !accept(path, links)) continue;
+          const { kind: k, elim } = chainEliminations(vals, cands, s, to, new Set(path));
+          if (elim.length) found.push({ path, kind: k, elim });
+        }
+      }
+      frontier = next;
+    }
+  }
+  // Les chaînes les plus courtes d'abord : ce sont les plus faciles à suivre.
+  found.sort((a, b) => a.path.length - b.path.length);
+  for (const f of found) if (onFound(f.path, f.kind, f.elim)) return true;
+  return false;
+}
+/** Données d'affichage communes d'une chaîne. */
+function chainStep(tech, path, kind, elim, extra = {}) {
+  const s = path[0], e = path[path.length - 1];
+  const cells = [...new Set(path.map(nCell))];
+  const links = [];
+  for (let k = 0; k < path.length - 1; k++) {
+    links.push({ a: nCell(path[k]), b: nCell(path[k + 1]), digit: nDigit(path[k]), da: nDigit(path[k]), db: nDigit(path[k + 1]), strong: k % 2 === 0 });
+  }
+  const p = { s: $C(nCell(s)), ds: nDigit(s), e: $C(nCell(e)), de: nDigit(e), n: cells.length,
+    chain: { $chain: path.map((n) => ({ c: nCell(n), d: nDigit(n) })) } };
+  return mk(tech, { eliminations: elim, cells, links,
+    pcands: path.map((n, k) => ({ cell: nCell(n), digit: nDigit(n), color: k % 2 ? 'b' : 'a' })),
+    pattern: M(`${tech}.pattern`, p),
+    text: M(`${tech}.why`, { ...p, end: { $t: `tech.${tech === 'xyChain' ? 'aic' : tech}.end_${kind}`, p } }), ...extra });
+}
+
+// ================================================================ Chaîne XY
+function xyChain(vals, cands, out, max) {
+  const graph = inferenceGraph(vals, cands, { bivalueOnly: true });
+  return searchChains(vals, cands, graph, {
+    maxLinks: 15, minLinks: 7, // 4 cases et plus (3 cases = XY-Wing)
+    accept: (path) => nDigit(path[0]) === nDigit(path[path.length - 1]),
+    onFound: (path, kind, elim) => kind === 'peers' && push(out, chainStep('xyChain', path, kind, elim), max),
+  });
+}
+
+// ================================================================ Chaîne AIC
+function aic(vals, cands, out, max) {
+  const graph = inferenceGraph(vals, cands);
+  return searchChains(vals, cands, graph, {
+    maxLinks: 13, minLinks: 3,
+    // Au moins deux chiffres (sinon : chaîne X) et au moins un lien fort d'unité (sinon : chaîne XY).
+    accept: (path, links) => new Set(path.map(nDigit)).size > 1 && links.some((k, i) => i % 2 === 0 && k === 'unit'),
+    onFound: (path, kind, elim) => push(out, chainStep('aic', path, kind, elim), max),
+  });
+}
+
+// ================================================================ Coloriage 3D (Medusa)
+function medusa3d(vals, cands, out, max) {
+  const graph = inferenceGraph(vals, cands);
+  const seen = new Set();
+  for (const start of graph.strong.keys()) {
+    if (seen.has(start) || !graph.strong.get(start).length) continue;
+    const color = new Map([[start, 0]]);
+    const queue = [start];
+    seen.add(start);
+    const links = [];
+    while (queue.length) {
+      const x = queue.shift();
+      for (const { to } of graph.strong.get(x)) {
+        if (x < to) links.push({ a: nCell(x), b: nCell(to), digit: nDigit(x), da: nDigit(x), db: nDigit(to), strong: true });
+        if (!color.has(to)) { color.set(to, 1 - color.get(x)); seen.add(to); queue.push(to); }
+      }
+    }
+    const nodes = [...color.keys()];
+    if (new Set(nodes.map(nDigit)).size < 2 || nodes.length < 4) continue; // un seul chiffre : coloriage simple
+    const pcands = nodes.map((n) => ({ cell: nCell(n), digit: nDigit(n), color: color.get(n) ? 'b' : 'a' }));
+    const base = { cells: [...new Set(nodes.map(nCell))], pcands, links };
+    const colorName = (k) => ({ $t: k ? 'color.orange' : 'color.blue' });
+    // Règles 1 et 2 : une couleur se contredit (deux fois dans une case, ou même chiffre deux fois dans une unité).
+    for (const k of [0, 1]) {
+      const same = nodes.filter((n) => color.get(n) === k);
+      let clash = null;
+      for (const [a, b] of combinations(same, 2)) {
+        if (nCell(a) === nCell(b)) { clash = { rule: 'whyCell', p: { c1: $C(nCell(a)), d1: nDigit(a), d2: nDigit(b) } }; break; }
+        if (nDigit(a) === nDigit(b) && sees(nCell(a), nCell(b))) { clash = { rule: 'whyUnit', p: { c1: $C(nCell(a)), c2: $C(nCell(b)), d1: nDigit(a) } }; break; }
+      }
+      if (clash) {
+        const elim = same.map((n) => ({ cell: nCell(n), digit: nDigit(n) }));
+        if (push(out, mk('medusa3d', { ...base, eliminations: elim, pattern: M('medusa3d.pattern', { n: base.cells.length }),
+          text: M(`medusa3d.${clash.rule}`, { ...clash.p, color: colorName(k) }) }), max)) return true;
+      }
+    }
+    // Règles 3 à 5 : candidats non coloriés qui voient les deux couleurs.
+    const elim = [];
+    const byCell = new Map();
+    for (const n of nodes) { if (!byCell.has(nCell(n))) byCell.set(nCell(n), []); byCell.get(nCell(n)).push(n); }
+    const seesColor = (cell, d, k) => nodes.some((n) => color.get(n) === k && nDigit(n) === d && sees(cell, nCell(n)));
+    for (let i = 0; i < 81; i++) {
+      if (vals[i]) continue;
+      const here = byCell.get(i) || [];
+      const colorsHere = new Set(here.map((n) => color.get(n)));
+      for (const d of digitsOf(cands[i])) {
+        if (color.has(nodeOf(i, d))) continue;
+        const a = colorsHere.has(0) || seesColor(i, d, 0);
+        const b = colorsHere.has(1) || seesColor(i, d, 1);
+        if (a && b) elim.push({ cell: i, digit: d });
+      }
+    }
+    if (elim.length && push(out, mk('medusa3d', { ...base, eliminations: elim, pattern: M('medusa3d.pattern', { n: base.cells.length }),
+      text: M('medusa3d.whyTrap', {}) }), max)) return true;
+  }
+  return false;
+}
+
+// ================================================================ ALS-XZ
+/** Ensembles presque verrouillés : n cases d'une unité portant n + 1 candidats (n ≤ 4). */
+function findAls(vals, cands) {
+  const res = [], keys = new Set();
+  for (let u = 0; u < 27; u++) {
+    const empty = UNITS[u].filter((i) => !vals[i] && cands[i]);
+    for (let n = 1; n <= Math.min(4, empty.length - 1); n++) {
+      for (const combo of combinations(empty, n)) {
+        let m = 0;
+        for (const i of combo) m |= cands[i];
+        if (popcount(m) !== n + 1) continue;
+        const key = combo.join(',');
+        if (keys.has(key)) continue;
+        keys.add(key);
+        res.push({ cells: combo, mask: m, u });
+      }
+    }
+  }
+  return res;
+}
+function alsXz(vals, cands, out, max) {
+  const all = findAls(vals, cands);
+  const cellsWith = (als, d) => als.cells.filter((i) => cands[i] & bit(d));
+  for (let ia = 0; ia < all.length; ia++) {
+    for (let ib = ia + 1; ib < all.length; ib++) {
+      const A = all[ia], B = all[ib];
+      if (A.cells.length + B.cells.length < 3) continue; // deux cases bivalues : paire nue
+      if (A.cells.some((c) => B.cells.includes(c))) continue;
+      const common = A.mask & B.mask;
+      if (popcount(common) < 2) continue;
+      for (const x of digitsOf(common)) {
+        const ax = cellsWith(A, x), bx = cellsWith(B, x);
+        if (!ax.every((a) => bx.every((b) => sees(a, b)))) continue; // x : commun restreint
+        for (const z of digitsOf(common & ~bit(x))) {
+          const targets = [...cellsWith(A, z), ...cellsWith(B, z)];
+          const elim = seeingAll(vals, cands, z, targets, [...A.cells, ...B.cells]);
+          if (!elim.length) continue;
+          const pcands = [...A.cells.flatMap((cell) => digitsOf(cands[cell]).map((digit) => ({ cell, digit, color: 'a' }))),
+            ...B.cells.flatMap((cell) => digitsOf(cands[cell]).map((digit) => ({ cell, digit, color: 'b' })))];
+          const links = [];
+          for (const a of ax) for (const b of bx) links.push({ a, b, digit: x, strong: false });
+          if (push(out, mk('alsXz', { eliminations: elim.map((cell) => ({ cell, digit: z })), cells: [...A.cells, ...B.cells], units: [A.u, B.u],
+            pcands, links,
+            pattern: M('alsXz.pattern', { A: $CS(A.cells), da: $D(digitsOf(A.mask)), B: $CS(B.cells), db: $D(digitsOf(B.mask)), x, z }),
+            text: M('alsXz.why', { A: $CS(A.cells), B: $CS(B.cells), x, z, ua: $U(A.u), ub: $U(B.u) }) }), max)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 // ================================================================ Registre
 export const FINDERS = {
   fullHouse, hiddenSingle, nakedSingle, pointing, claiming,
@@ -523,7 +763,7 @@ export const FINDERS = {
   xWing: fish(2, 'xWing'), skyscraper, twoStringKite, xyWing,
   nakedQuad: nakedSubset(4, 'nakedQuad'), hiddenQuad: hiddenSubset(4, 'hiddenQuad'),
   swordfish: fish(3, 'swordfish'), wWing, uniqueRectangle, xyzWing, simpleColoring,
-  jellyfish: fish(4, 'jellyfish'), xChain,
+  jellyfish: fish(4, 'jellyfish'), xChain, xyChain, medusa3d, aic, alsXz,
 };
 const ORDER = TECHNIQUE_KEYS;
 const collector = () => Object.assign([], { keys: new Set() });

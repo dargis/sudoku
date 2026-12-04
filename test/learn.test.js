@@ -261,3 +261,23 @@ test('apprentissage : un chiffre sans aucune place dans une unité notée est si
   shown[3] = 0;
   assert.ok(!noteContradictions(vals, shown).some((k) => k.type === 'nowhere' && k.unit === 0));
 });
+
+test('grille Extrême de la capture : bloquée avant les chaînes, débloquée par AIC, chaîne XY et Coloriage 3D', () => {
+  const vals = [...'426905073300064029100230654741003200203070041900002730830026010510800360600351400'].map(Number);
+  const solution = [...'426915873358764129179238654741583296283679541965142738837426915514897362692351487'].map(Number);
+  const notes = {
+    4: '18', 6: '18', 10: '57', 11: '578', 12: '17', 15: '18', 19: '789', 20: '789', 23: '78',
+    30: '56', 31: '89', 34: '89', 35: '56', 37: '568', 39: '56', 41: '89', 42: '59',
+    46: '568', 47: '58', 48: '14', 49: '14', 53: '568', 56: '479', 57: '47', 60: '59', 62: '57',
+    65: '247', 67: '49', 68: '79', 71: '27', 73: '79', 74: '279', 79: '89', 80: '278',
+  };
+  const cands = new Array(81).fill(0);
+  for (const [c, ds] of Object.entries(notes)) for (const d of ds) cands[c] |= bit(Number(d));
+  const res = findAll(vals, cands);
+  const older = TECHNIQUE_KEYS.slice(0, TECHNIQUE_KEYS.indexOf('xChain') + 1);
+  assert.deepEqual(older.filter((t) => res[t]), [], 'aucune des 22 premières techniques ne s’applique');
+  for (const t of ['xyChain', 'medusa3d', 'aic']) assert.ok(res[t]?.length, `${t} absent`);
+  for (const steps of Object.values(res)) checkSteps(steps, solution);
+  // La chaîne de l'analyse : (5)L5C7 = (9)L5C7 − (9)L5C6 = (9)L8C6 − (7)L8C6 = (7)L7C4 − (7)L7C9 = (5)L7C9 retire le 5 de L7C7.
+  assert.ok(res.aic.some((s) => s.eliminations.some((e) => e.cell === 60 && e.digit === 5)));
+});

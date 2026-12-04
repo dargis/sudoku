@@ -22,11 +22,11 @@ Disponible en **français** et en **anglais** (langue détectée automatiquement
 - **Statistiques** par niveau : parties, victoires, taux, meilleur temps, temps moyen, parties sans erreur, séries.
 
 **Mode Apprentissage** (bouton « Apprendre » ou touche L)
-- Après chaque coup, l'app détecte **toutes** les techniques applicables à la grille (22 techniques, des singletons aux chaînes X) et les affiche avec leur nombre d'occurrences.
+- Après chaque coup, l'app détecte **toutes** les techniques applicables à la grille (26 techniques, des singletons aux chaînes AIC) et les affiche avec leur nombre d'occurrences.
 - **Montre-moi** : touche une technique pour la voir dans ta grille en 3 étapes : *Motif* (cases et candidats colorés, unités surlignées), *Raisonnement* (explication dans la langue choisie, liens forts et faibles animés pour les ailes et chaînes), *Conséquence* (éliminations en rouge, chiffre à placer en vert) sans rien modifier. Puis *Appliquer* (annulable) ou *Occurrence suivante*.
 - **Je cherche** : choisis une technique présente et sélectionne toi-même les cases du motif ; l'app vérifie, donne des indices progressifs, puis montre la conséquence.
 - **Fiches de cours** pour chaque technique (principe, comment la repérer, pourquoi elle marche, astuce), suivi de **maîtrise** (étoiles) et **exercices ciblés** : une grille générée où la technique choisie est présente.
-- Techniques : Dernière case libre, Singleton caché, Singleton nu, Pointage, Réduction ligne/bloc, Paire/Triplet/Quadruplet nus et cachés, X-Wing, Swordfish, Jellyfish, Gratte-ciel (Skyscraper), Cerf-volant (2-String Kite), XY-Wing, XYZ-Wing, W-Wing, Rectangle unique, Coloriage simple, Chaîne X.
+- Techniques : Dernière case libre, Singleton caché, Singleton nu, Pointage, Réduction ligne/bloc, Paire/Triplet/Quadruplet nus et cachés, X-Wing, Swordfish, Jellyfish, Gratte-ciel (Skyscraper), Cerf-volant (2-String Kite), XY-Wing, XYZ-Wing, W-Wing, Rectangle unique, Coloriage simple, Chaîne X, Chaîne XY, Coloriage 3D (3D Medusa), Chaîne AIC (Alternating Inference Chain), ALS-XZ (ensembles presque verrouillés).
 - Sources de référence : [SudokuWiki](https://www.sudokuwiki.org/), [HoDoKu](https://hodoku.sourceforge.net/en/tech_sdp.php), [Sudopedia](https://sudopedia.sudocue.net/index.php/Solving_technique).
 
 **Éditeur de grille**
@@ -76,7 +76,7 @@ Pour jouer depuis le téléphone sur le même Wi-Fi : http://ADRESSE-IP-DU-PC:80
 npm install
 npm test
 ```
-53 tests unitaires couvrent chacune des 22 techniques (déductions vérifiées contre la solution), la détection globale (< 100 ms), le solveur, l'unicité, le calibrage des 5 niveaux, la cohérence de chaque déduction logique avec la solution, les règles de jeu (erreurs, notes, annuler/rétablir, victoire, indices) et la sauvegarde.
+Plus de 70 tests unitaires couvrent chacune des 26 techniques (déductions vérifiées contre la solution), la détection globale (< 100 ms), le solveur, l'unicité, le calibrage des 5 niveaux, la cohérence de chaque déduction logique avec la solution, les règles de jeu (erreurs, notes, annuler/rétablir, victoire, indices) et la sauvegarde.
 
 ## Publier (GitHub Pages)
 
@@ -96,7 +96,7 @@ sw.js                   Service worker : fonctionnement hors ligne
 src/
   engine/core.js        Géométrie de la grille, candidats, utilitaires
   engine/solver.js      Solveur exhaustif (masques de bits + MRV) : unicité
-  engine/logic.js       Solveur « humain » : 22 techniques nommées, expliquées, toutes occurrences
+  engine/logic.js       Solveur « humain » : 26 techniques nommées, expliquées, toutes occurrences
   engine/generator.js   Génération calibrée par niveau, défi du jour, classement
   game/game.js          Modèle de partie (règles, notes, historique, indices)
   ui/board.js           Rendu de la grille et animations des cases

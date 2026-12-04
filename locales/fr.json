@@ -491,6 +491,35 @@
       "alt": "X-Chain",
       "pattern": "Chaîne X sur le {d} de {s} à {e} : liens forts et faibles en alternance.",
       "why": "Un lien fort (seules deux places pour le {d} dans une unité) dit « si l’une n’est pas un {d}, l’autre l’est ». En suivant la chaîne depuis {s} : si ce n’est pas un {d}, la case suivante l’est, la suivante ne l’est pas… jusqu’à {e}, qui l’est. Donc {s} ou {e} est un {d} : les cases qui voient les deux extrémités perdent le {d}."
+    },
+    "xyChain": {
+      "name": "Chaîne XY",
+      "alt": "XY-Chain",
+      "pattern": "Chaîne XY de {n} cases à deux candidats, de {s} à {e}, sur le {ds}.",
+      "why": "La chaîne se lit ainsi : {chain}. « = » est un lien fort : les deux candidats d’une même case à deux candidats (si l’un est faux, l’autre est vrai). « − » est un lien faible : le même chiffre dans deux cases qui se voient (si l’un est vrai, l’autre est faux). Si {s} n’est pas un {ds}, chaque lien force le suivant jusqu’à {e}, qui est alors un {de}. {end}"
+    },
+    "aic": {
+      "name": "Chaîne AIC",
+      "alt": "AIC",
+      "pattern": "Chaîne d’inférences alternées du {ds} en {s} au {de} en {e}, sur plusieurs chiffres.",
+      "why": "La chaîne se lit ainsi : {chain}. « = » est un lien fort (si l’un est faux, l’autre est vrai : seules deux places pour un chiffre dans une unité, ou seuls deux candidats dans une case). « − » est un lien faible (si l’un est vrai, l’autre est faux). Si le {ds} n’est pas en {s}, chaque lien force le suivant jusqu’au {de} en {e}, qui est alors vrai. {end}",
+      "end_peers": "Donc {s} ou {e} est un {ds} : les cases qui voient les deux extrémités perdent le {ds}.",
+      "end_cell": "Donc {s} vaut {ds} ou {de} : ses autres candidats disparaissent.",
+      "end_see": "Donc {s} vaut {ds} ou {e} vaut {de}. Comme ces deux cases se voient, {e} ne peut pas être un {ds}, et {s} ne peut pas être un {de}."
+    },
+    "medusa3d": {
+      "name": "Coloriage 3D",
+      "alt": "3D Medusa",
+      "pattern": "Réseau de liens forts sur plusieurs chiffres ({n} cases), colorié en alternance bleu/orange.",
+      "whyCell": "Chaque lien fort relie deux candidats dont exactement un est vrai : soit tous les candidats bleus sont vrais, soit tous les orange. Or {c1} contient deux candidats de la couleur {color} (le {d1} et le {d2}) : une case ne peut pas valoir deux chiffres. La couleur {color} est donc fausse partout.",
+      "whyUnit": "Chaque lien fort relie deux candidats dont exactement un est vrai : soit tous les candidats bleus sont vrais, soit tous les orange. Or le {d1} est de la couleur {color} en {c1} et en {c2}, qui se voient : ils ne peuvent pas être vrais tous les deux. La couleur {color} est donc fausse partout.",
+      "whyTrap": "Chaque lien fort relie deux candidats dont exactement un est vrai : soit tous les candidats bleus sont vrais, soit tous les orange. Un candidat non colorié qui serait éliminé dans les deux cas (il voit le même chiffre en bleu et en orange, ou sa case contient déjà une couleur et il voit l’autre) est forcément faux."
+    },
+    "alsXz": {
+      "name": "ALS-XZ",
+      "alt": "Almost Locked Sets",
+      "pattern": "Deux ensembles presque verrouillés : A = {A} ({da}) et B = {B} ({db}), reliés par le {x}, avec le {z} en commun.",
+      "why": "Un ensemble presque verrouillé (ALS) compte N cases d’une même unité pour N + 1 candidats : s’il perd un candidat, ses cases sont verrouillées sur les autres. A est dans {ua}, B dans {ub}. Tous les {x} de A voient tous les {x} de B : le {x} ne peut pas être dans les deux. L’un des deux ensembles perd donc le {x} et se verrouille, et il contient alors forcément un {z}. Le {z} est dans A ou dans B : toute case qui voit tous les {z} de A et de B le perd."
     }
   },
   "lessons": {
@@ -625,6 +654,30 @@
       "spot": "Pars d’une paire conjuguée et saute de lien fort en lien faible ; la chaîne doit commencer et finir par un lien fort.",
       "why": "L’une des deux extrémités vaut forcément le chiffre : les cases qui voient les deux bouts le perdent.",
       "tip": "Le Gratte-ciel et le Cerf-volant sont des chaînes X de trois liens."
+    },
+    "xyChain": {
+      "idea": "Une suite de cases à deux candidats, chacune voyant la suivante et partageant avec elle un chiffre.",
+      "spot": "Pars d’une case {A,B} et saute de case bivalue en case bivalue par un chiffre commun ; arrête-toi quand la dernière case contient à nouveau A.",
+      "why": "Si la première case n’est pas A, chaque case force la suivante jusqu’à la dernière, qui est A. Une des deux extrémités vaut donc A : les cases qui voient les deux bouts perdent A.",
+      "tip": "L’XY-Wing est une chaîne XY de trois cases. Ici, il en faut quatre ou plus."
+    },
+    "aic": {
+      "idea": "Une chaîne qui alterne liens forts et liens faibles entre candidats, en changeant de chiffre quand il le faut.",
+      "spot": "Mélange les paires conjuguées (deux places pour un chiffre dans une unité) et les cases à deux candidats. La chaîne commence et finit par un lien fort.",
+      "why": "Si le premier candidat est faux, chaque lien force le suivant, jusqu’au dernier qui est vrai. Un des deux bouts est donc vrai : tout ce qui contredit les deux bouts à la fois est faux.",
+      "tip": "C’est la technique « couteau suisse » : la chaîne X, la chaîne XY, l’XY-Wing et le W-Wing en sont des cas particuliers."
+    },
+    "medusa3d": {
+      "idea": "Le coloriage simple étendu à tous les chiffres : on suit aussi les cases à deux candidats pour changer de chiffre.",
+      "spot": "Colorie un candidat en bleu, puis passe aux candidats liés par un lien fort (paire conjuguée ou case bivalue) en alternant bleu et orange.",
+      "why": "Une couleur entière est vraie, l’autre fausse. Si une couleur apparaît deux fois dans une case, ou deux fois pour le même chiffre dans une unité, elle est fausse. Un candidat qui serait éliminé par les deux couleurs disparaît.",
+      "tip": "Plus le réseau est grand, plus il a de chances de se contredire : colorie le plus loin possible avant de conclure."
+    },
+    "alsXz": {
+      "idea": "Deux groupes de N cases avec N + 1 candidats, liés par un chiffre X qui ne peut pas être dans les deux.",
+      "spot": "Cherche des groupes d’une unité ayant un candidat de trop (une case bivalue en est un). Il faut un chiffre X dont tous les exemplaires des deux groupes se voient, et un second chiffre Z commun aux deux.",
+      "why": "Un des groupes perd X et devient verrouillé : il contient alors Z. Z est dans l’un ou l’autre, donc toute case qui voit tous leurs Z le perd.",
+      "tip": "L’XY-Wing est un ALS-XZ : une case bivalue et un groupe de deux cases."
     }
   },
   "board": {
