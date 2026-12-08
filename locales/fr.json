@@ -377,7 +377,11 @@
       "name": "Singleton nu",
       "alt": "Naked Single",
       "pattern": "{cell} n’a plus qu’un seul candidat.",
-      "why": "Les huit autres chiffres sont déjà présents dans la ligne, la colonne ou le bloc de {cell}. Il ne reste que le {d}."
+      "why": "Les huit autres chiffres sont déjà présents dans la ligne, la colonne ou le bloc de {cell}. Il ne reste que le {d}.",
+      "whyNotes": {
+        "one": "Attention : les chiffres posés dans la ligne, la colonne et le bloc de {cell} n’excluent pas le {gone}. Il ne reste que le {d} parce que le {gone} n’est pas dans les notes de {cell} : vérifie qu’il a été retiré pour une bonne raison.",
+        "other": "Attention : les chiffres posés dans la ligne, la colonne et le bloc de {cell} n’excluent pas les {gone}. Il ne reste que le {d} parce que les {gone} ne sont pas dans les notes de {cell} : vérifie qu’ils ont été retirés pour une bonne raison."
+      }
     },
     "pointing": {
       "name": "Pointage",
