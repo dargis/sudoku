@@ -13,7 +13,7 @@
 //   text          raisonnement complet (pourquoi la conclusion est sûre)
 import {
   UNITS, ROWS, COLS, BOXES, PEERS, rowOf, colOf, boxOf, bit, popcount, digitsOf,
-  singleDigit, sees, computeCandidates,
+  singleDigit, sees, computeCandidates, ALL,
 } from './core.js';
 
 /** Catalogue des techniques, par difficulté croissante. */
@@ -138,10 +138,17 @@ function nakedSingle(vals, cands, out, max) {
   for (let i = 0; i < 81; i++) {
     if (vals[i] || popcount(cands[i]) !== 1) continue;
     const d = singleDigit(cands[i]);
+    // « Les huit autres chiffres sont déjà présents » n'est vrai que si les chiffres posés les excluent tous.
+    // Sinon, des candidats ont été retirés par des déductions (ou les notes du joueur) : on le dit.
+    let seen = 0;
+    for (const p of PEERS[i]) if (vals[p]) seen |= bit(vals[p]);
+    const gone = digitsOf(ALL & ~seen & ~bit(d));
+    const text = gone.length
+      ? M('nakedSingle.whyNotes', { cell: $C(i), d, gone: $D(gone), count: gone.length })
+      : M('nakedSingle.why', { cell: $C(i), d });
     if (push(out, mk('nakedSingle', { place: { cell: i, digit: d }, cells: [i], pcands: [{ cell: i, digit: d }],
       units: [rowOf(i), 9 + colOf(i), 18 + boxOf(i)],
-      pattern: M('nakedSingle.pattern', { cell: $C(i) }),
-      text: M('nakedSingle.why', { cell: $C(i), d }) }), max)) return true;
+      pattern: M('nakedSingle.pattern', { cell: $C(i) }), text }), max)) return true;
   }
   return false;
 }

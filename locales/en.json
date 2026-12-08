@@ -376,7 +376,11 @@
       "name": "Naked Single",
       "alt": "",
       "pattern": "{cell} has only one candidate left.",
-      "why": "The other eight digits already appear in the row, column or box of {cell}. Only {d} remains."
+      "why": "The other eight digits already appear in the row, column or box of {cell}. Only {d} remains.",
+      "whyNotes": {
+        "one": "Careful: the digits placed in the row, column and box of {cell} don’t rule out {gone}. Only {d} remains because {gone} is not in the notes of {cell}: make sure it was removed for a good reason.",
+        "other": "Careful: the digits placed in the row, column and box of {cell} don’t rule out {gone}. Only {d} remains because {gone} are not in the notes of {cell}: make sure they were removed for a good reason."
+      }
     },
     "pointing": {
       "name": "Pointing Pair/Triple",

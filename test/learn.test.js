@@ -281,3 +281,29 @@ test('grille Extrême de la capture : bloquée avant les chaînes, débloquée p
   // La chaîne de l'analyse : (5)L5C7 = (9)L5C7 − (9)L5C6 = (9)L8C6 − (7)L8C6 = (7)L7C4 − (7)L7C9 = (5)L7C9 retire le 5 de L7C7.
   assert.ok(res.aic.some((s) => s.eliminations.some((e) => e.cell === 60 && e.digit === 5)));
 });
+
+test('singleton nu : le raisonnement ne prétend pas que les huit autres chiffres sont posés quand ce sont les notes qui l’ont réduit (capture L3C9)', async () => {
+  // Grille Expert de la capture : L3C9 n'a que la note 6, mais rien de posé n'exclut le 7.
+  const puzzle = [...'.5863....6..5..8..94.28.5..8964253714271639583158...4.....52.83.....8..558..4619.'].map((c) => (c === '.' ? 0 : +c));
+  const solution = [...'258634719673591824941287536896425371427163958315879642169752483734918265582346197'].map(Number);
+  const g = new Game({ puzzle, solution, level: 'expert' });
+  const C = (r, c) => (r - 1) * 9 + c - 1;
+  const notes = { '1,1': [7], '1,6': [4], '1,9': [4, 9], '2,2': [7], '2,6': [4], '2,8': [3], '2,9': [4, 9], '3,8': [3, 6], '3,9': [6],
+    '6,5': [7, 9], '6,6': [7, 9], '6,7': [2], '6,9': [2], '7,2': [6], '7,3': [4, 9], '7,7': [4], '8,2': [6], '8,3': [4, 9], '8,4': [3], '8,7': [4], '9,4': [3] };
+  for (const [k, ds] of Object.entries(notes)) { const [r, c] = k.split(',').map(Number); g.corner[C(r, c)] = ds.reduce((m, d) => m | bit(d), 0); }
+  const { res } = analyse(g);
+  const s = (res.nakedSingle || []).find((x) => x.place.cell === C(3, 9));
+  assert.ok(s, 'singleton nu en L3C9');
+  // Avant la correction : « Les huit autres chiffres sont déjà présents dans la ligne, la colonne ou le bloc de L3C9 ».
+  assert.equal(s.text.k, 'tech.nakedSingle.whyNotes');
+  assert.deepEqual(s.text.p.gone.$d, [7]);
+  await eachLanguage((code) => {
+    const txt = tm(s.text);
+    assertRendered(assert, txt, `${code} nakedSingle.whyNotes`);
+    assert.ok(txt.includes('7') && txt.includes('6'), `${code} : ${txt}`);
+  });
+  // Un vrai singleton nu (huit chiffres posés autour) garde l'explication habituelle.
+  const vals = solution.slice(); vals[0] = 0;
+  const real = findTechnique('nakedSingle', vals, computeCandidates(vals))[0];
+  assert.equal(real.text.k, 'tech.nakedSingle.why');
+});
