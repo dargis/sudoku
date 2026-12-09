@@ -1069,7 +1069,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');
