@@ -20,6 +20,9 @@ const S = {
   settings: store.loadSettings(),
   game: null,
   selected: -1,
+  multi: new Set(), // sélection multiple (PC) : contient aussi la case active quand elle sert
+  anchor: -1, // point de départ des sélections rectangulaires (Maj+clic, Maj+flèches)
+  paint: null, // glisser en « chiffre d'abord » : { d, mode, on }
   mode: 'pen', // pen | corner | center
   locked: 0, // chiffre verrouillé (saisie « chiffre d'abord »)
   paused: false,
@@ -248,6 +251,7 @@ function currentDigit() {
 function renderGame() {
   const g = S.game;
   if (!g) return;
+  if (!multiActive()) S.multi.clear(); // sélection devenue caduque (case active déplacée ailleurs)
   const lvl = t(`level.${g.level}`);
   $('#game-level').textContent = g.mode === 'daily' ? lvl : gameTitle(g);
   $('#game-sub').textContent = g.mode === 'daily' ? t('game.subDaily') : g.mode === 'custom' ? t('game.subCustom', { level: lvl })
@@ -255,7 +259,7 @@ function renderGame() {
   renderLearnStrip();
   renderBoard(gameCells, {
     values: g.values, isGiven: (i) => g.isGiven(i), isWrong: (i) => g.isWrong(i),
-    corner: g.corner, center: g.center, selected: S.selected, digit: currentDigit(),
+    corner: g.corner, center: g.center, selected: S.selected, multi: multiActive() ? S.multi : null, digit: currentDigit(),
     settings: S.settings, hint: hintModel(),
   });
   drawLinks();
@@ -294,16 +298,102 @@ function renderGame() {
 // ---------------------------------------------------------------- Saisie (jeu)
 function canPlay() { return S.game && S.game.status === 'playing' && !S.paused; }
 
-function selectCell(i) {
+// Sélection multiple : active seulement si elle compte au moins 2 cases dont la case active.
+function multiActive() { return S.multi.size > 1 && S.multi.has(S.selected); }
+/** Cases visées par une saisie : la sélection multiple, sinon la case active. */
+function targetCells() { return multiActive() ? [...S.multi] : S.selected >= 0 ? [S.selected] : []; }
+function rectCells(a, b) {
+  const r0 = Math.min(rowOf(a), rowOf(b)), r1 = Math.max(rowOf(a), rowOf(b));
+  const c0 = Math.min(colOf(a), colOf(b)), c1 = Math.max(colOf(a), colOf(b));
+  const out = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(r * 9 + c);
+  return out;
+}
+/** Une note en mode Stylo n'a pas de sens sur plusieurs cases : on passe en note de coin. */
+const noteModeFor = (mode) => (mode === 'pen' ? 'corner' : mode);
+
+function selectCell(i, e) {
   if (!canPlay()) return;
   if (S.learn.on && S.learn.view === 'find') { togglePick(i); return; }
+  S.paint = null;
+  const mouse = e && e.pointerType !== 'touch';
+  if (mouse && (e.ctrlKey || e.metaKey)) {
+    // Ctrl+clic : ajoute ou retire la case.
+    if (!multiActive()) { S.multi.clear(); if (S.selected >= 0) S.multi.add(S.selected); }
+    if (S.multi.has(i)) {
+      S.multi.delete(i);
+      if (S.selected === i) S.selected = S.multi.size ? [...S.multi].pop() : -1;
+    } else { S.multi.add(i); S.selected = i; }
+    if (S.multi.size < 2) S.multi.clear();
+    feedback.tap(); renderGame();
+    return;
+  }
+  if (mouse && e.shiftKey && S.selected >= 0) {
+    // Maj+clic : rectangle depuis le point d'ancrage.
+    if (S.anchor < 0 || !(multiActive() || S.anchor === S.selected)) S.anchor = S.selected;
+    S.multi = new Set(rectCells(S.anchor, i));
+    S.selected = i;
+    feedback.tap(); renderGame();
+    return;
+  }
+  S.multi.clear();
+  S.anchor = i;
   S.selected = i;
-  if (S.settings.digitFirst && S.locked) applyDigit(i, S.locked);
-  else { feedback.tap(); renderGame(); }
+  if (S.settings.digitFirst && S.locked) {
+    const before = S.game.corner[i], beforeC = S.game.center[i];
+    applyDigit(i, S.locked);
+    // En mode note, glisser ensuite « peint » la même action sur les cases survolées.
+    if (S.mode !== 'pen') {
+      const arr = S.mode === 'center' ? S.game.center : S.game.corner;
+      const changed = S.mode === 'center' ? beforeC !== arr[i] : before !== arr[i];
+      if (changed) S.paint = { d: S.locked, mode: S.mode, on: !!(arr[i] & (1 << (S.locked - 1))) };
+    }
+  } else { feedback.tap(); renderGame(); }
+}
+
+/** Glisser à la souris : étend la sélection, ou peint la note en « chiffre d'abord ». */
+function dragCell(i, e) {
+  if (!canPlay() || S.selected < 0) return;
+  if (S.learn.on && S.learn.view === 'find') return;
+  if (S.settings.digitFirst && S.locked) {
+    const p = S.paint;
+    if (!p || p.d !== S.locked) return;
+    const g = S.game;
+    const arr = p.mode === 'center' ? g.center : g.corner;
+    if (g.values[i] || !!(arr[i] & (1 << (p.d - 1))) === p.on) return;
+    applyNotes([i], p.d, p.mode);
+    return;
+  }
+  if (!multiActive()) { S.multi.clear(); S.multi.add(S.selected); }
+  if (S.multi.has(i)) return;
+  S.multi.add(i);
+  renderGame();
+}
+
+/** Bascule une note dans plusieurs cases (une seule étape d'annulation). */
+function applyNotes(cells, d, mode) {
+  const g = S.game;
+  clearHint();
+  learnAfterMove();
+  const r = g.toggleNoteMany(cells, d, noteModeFor(mode));
+  if (!r) { renderGame(); return; }
+  feedback.note();
+  persist();
+  renderGame();
+  if (r.cells.length) animateCells(gameCells, r.cells, 'note');
+}
+
+/** Saisie d'un chiffre sur la cible courante (case active ou sélection multiple). */
+function inputDigit(d, mode) {
+  const cells = targetCells();
+  if (!cells.length) { toast(t('toast.pickCell')); return; }
+  if (cells.length > 1) applyNotes(cells, d, mode);
+  else applyDigit(cells[0], d, mode);
 }
 
 function onDigit(d, mode = S.mode) {
   if (!canPlay()) return;
+  if (multiActive()) { applyNotes(targetCells(), d, mode); return; }
   if (S.settings.digitFirst && mode === S.mode) {
     S.locked = S.locked === d ? 0 : d;
     feedback.tap();
@@ -367,6 +457,12 @@ function handlePlace(r) {
 function eraseSelected() {
   if (!canPlay() || S.selected < 0) return;
   clearHint();
+  if (multiActive()) {
+    const cells = S.game.eraseMany(targetCells());
+    if (cells.length) { feedback.tap(); persist(); animateCells(gameCells, cells, 'erase'); }
+    renderGame();
+    return;
+  }
   const r = S.game.erase(S.selected);
   if (r.type === 'cleared') { feedback.tap(); persist(); animateCells(gameCells, [S.selected], 'erase'); }
   else if (S.game.isGiven(S.selected)) toast(t('toast.given'));
@@ -973,7 +1069,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');
@@ -1230,20 +1326,28 @@ function moveSel(sel, key) {
 }
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('textarea, input[type="text"]')) return;
-  if (e.key === 'Escape') { if (sheetOpen()) closeSheet(true); else if (S.screen === 'game') { S.locked = 0; S.selected = -1; renderGame(); } return; }
+  if (e.key === 'Escape') { if (sheetOpen()) closeSheet(true); else if (S.screen === 'game') { S.locked = 0; S.selected = -1; S.multi.clear(); renderGame(); } return; }
   if (sheetOpen() && !['hint', 'learn'].includes($('#sheet').dataset.kind)) return;
   const d = digitFromEvent(e);
   if (S.screen === 'game' && S.game) {
     if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); togglePause(); return; }
     if (S.paused) return;
-    if (e.key.startsWith('Arrow')) { e.preventDefault(); S.selected = moveSel(S.selected, e.key); if (S.settings.digitFirst && S.locked) applyDigit(S.selected, S.locked); else renderGame(); return; }
+    if (e.key.startsWith('Arrow') && e.shiftKey && S.selected >= 0 && !(S.learn.on && S.learn.view === 'find')) {
+      // Maj+flèches : étend la sélection en rectangle depuis le point d'ancrage.
+      e.preventDefault();
+      if (S.anchor < 0 || !(multiActive() || S.anchor === S.selected)) S.anchor = S.selected;
+      S.selected = moveSel(S.selected, e.key);
+      S.multi = new Set(rectCells(S.anchor, S.selected));
+      renderGame();
+      return;
+    }
+    if (e.key.startsWith('Arrow')) { e.preventDefault(); S.multi.clear(); S.selected = moveSel(S.selected, e.key); S.anchor = S.selected; if (S.settings.digitFirst && S.locked) applyDigit(S.selected, S.locked); else renderGame(); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
     if (d >= 1 && d <= 9) {
       e.preventDefault();
       const mode = e.shiftKey ? 'corner' : e.altKey || e.ctrlKey ? 'center' : S.mode;
-      if (S.selected < 0) { toast(t('toast.pickCell')); return; }
-      applyDigit(S.selected, d, mode);
+      inputDigit(d, mode);
       return;
     }
     if (d === 0 || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); eraseSelected(); return; }
@@ -1343,7 +1447,7 @@ async function init() {
   configureFeedback(S.settings);
   hydrateIcons();
   buildLevels();
-  gameCells = createBoard($('#board'), (i) => selectCell(i));
+  gameCells = createBoard($('#board'), (i, e) => selectCell(i, e), (i, e) => dragCell(i, e));
   editorCells = createBoard($('#editor-board'), (i) => { S.editor.selected = i; feedback.tap(); renderEditor(); });
   buildNumpad($('#numpad'), (d) => onDigit(d));
   buildNumpad($('#editor-numpad'), (d) => editorDigit(d));

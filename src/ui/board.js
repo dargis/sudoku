@@ -2,7 +2,11 @@
 import { rowOf, colOf, boxOf, bit, digitsOf, UNITS } from '../engine/core.js';
 import { t } from '../i18n.js';
 
-export function createBoard(el, onCell) {
+/**
+ * @param {(i:number, e:PointerEvent)=>void} onCell appui sur une case
+ * @param {(i:number, e:PointerEvent)=>void} [onDrag] glissement vers une autre case (souris et stylet seulement)
+ */
+export function createBoard(el, onCell, onDrag) {
   el.innerHTML = '';
   const cells = [];
   for (let i = 0; i < 81; i++) {
@@ -26,17 +30,36 @@ export function createBoard(el, onCell) {
     e.preventDefault();
     el.focus({ preventScroll: true });
     onCell(+cell.dataset.i, e);
+    // Glisser à la souris ou au stylet ; au doigt, on évite les sélections accidentelles.
+    if (onDrag && e.pointerType !== 'touch' && e.button === 0) dragFrom = +cell.dataset.i;
   });
+  let dragFrom = -1, last = -1;
+  if (onDrag) {
+    el.addEventListener('pointermove', (e) => {
+      if (dragFrom < 0) return;
+      if (!(e.buttons & 1)) { dragFrom = -1; last = -1; return; }
+      const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
+      if (!cell || !el.contains(cell)) return;
+      const i = +cell.dataset.i;
+      if (i === last || (last < 0 && i === dragFrom)) return;
+      last = i;
+      onDrag(i, e);
+    });
+    const end = () => { dragFrom = -1; last = -1; };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  }
   return cells;
 }
 
 /**
  * @param {Array} cells
  * @param {{values:number[], isGiven:(i)=>boolean, isWrong:(i)=>boolean, corner:number[], center:number[],
- *   selected:number, digit:number, settings:object, hint?:object, conflicts?:Set<number>}} m
+ *   selected:number, multi?:Set<number>, digit:number, settings:object, hint?:object, conflicts?:Set<number>}} m
  */
 export function renderBoard(cells, m) {
   const sel = m.selected;
+  const multi = m.multi && m.multi.size > 1 ? m.multi : null;
   const sr = sel >= 0 ? rowOf(sel) : -1, sc = sel >= 0 ? colOf(sel) : -1, sb = sel >= 0 ? boxOf(sel) : -1;
   const digit = m.digit;
   const hl = m.hint || {};
@@ -62,6 +85,7 @@ export function renderBoard(cells, m) {
       wrong ? 'wrong' : '',
       m.conflicts?.has(i) ? 'conflict' : '',
       i === sel ? 'selected' : '',
+      i !== sel && multi?.has(i) ? 'multi' : '',
       peer ? 'peer' : '',
       same ? 'same' : '',
       hl.focus?.includes(i) ? 'hint-focus' : '',
@@ -96,7 +120,7 @@ export function renderBoard(cells, m) {
       : notesMask || centerMask ? t('board.notes', { ...pos, notes: { $d: digitsOf(notesMask | centerMask) } })
       : t('board.empty', pos);
     c.el.setAttribute('aria-label', label);
-    c.el.setAttribute('aria-selected', i === sel ? 'true' : 'false');
+    c.el.setAttribute('aria-selected', i === sel || multi?.has(i) ? 'true' : 'false');
   }
 }
 

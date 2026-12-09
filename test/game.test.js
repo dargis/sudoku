@@ -111,3 +111,42 @@ test('sérialisation aller-retour', () => {
   assert.equal(h.elapsed, 12345);
   assert.ok(h.undo());
 });
+
+test('notes groupées : ajout partout si une case n’a pas la note, une seule annulation', () => {
+  const g = make();
+  g.toggleNote(2, 4, 'corner');
+  const r = g.toggleNoteMany([2, 3, 5, 0], 4, 'corner'); // 0 est une case donnée : ignorée
+  assert.equal(r.added, true);
+  assert.deepEqual(r.cells, [3, 5]);
+  for (const i of [2, 3, 5]) assert.ok(g.corner[i] & (1 << 3));
+  assert.equal(g.corner[0], 0);
+  assert.ok(g.undo());
+  assert.equal(g.corner[2], 1 << 3);
+  assert.equal(g.corner[3], 0);
+  assert.equal(g.corner[5], 0);
+});
+
+test('notes groupées : retrait partout si toutes les cases ont la note', () => {
+  const g = make();
+  g.toggleNoteMany([2, 3], 7, 'center');
+  const r = g.toggleNoteMany([2, 3], 7, 'center');
+  assert.equal(r.added, false);
+  assert.equal(g.center[2], 0);
+  assert.equal(g.center[3], 0);
+  assert.equal(g.toggleNoteMany([0, 1], 7, 'center'), null); // que des cases données
+});
+
+test('effacement groupé : notes et chiffres erronés, une seule annulation', () => {
+  const g = make({ maxMistakes: 0 });
+  g.toggleNoteMany([3, 5], 2, 'corner');
+  g.place(2, wrongDigit(2));
+  g.place(6, S[6]); // bon chiffre : verrouillé
+  const cells = g.eraseMany([0, 2, 3, 5, 6, 7]);
+  assert.deepEqual(cells, [2, 3, 5]);
+  assert.equal(g.values[2], 0);
+  assert.equal(g.values[6], S[6]);
+  assert.equal(g.corner[3], 0);
+  g.undo();
+  assert.equal(g.values[2], wrongDigit(2));
+  assert.equal(g.corner[3], 1 << 1);
+});

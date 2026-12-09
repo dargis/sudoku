@@ -263,6 +263,8 @@ button.card:active { transform: scale(.98); }
 .cell.peer { background: var(--peer); }
 .cell.same { background: var(--same); }
 .cell.selected { background: var(--sel); }
+/* Sélection multiple (PC) : même teinte que la case active, en plus pâle, avec un liseré. */
+.cell.multi { background: color-mix(in srgb, var(--sel) 75%, var(--surface)); }
 .cell.hint-unit { background: var(--hint-unit); }
 .cell.hint-focus { background: var(--hint); }
 .cell.hint-elim { box-shadow: inset 0 0 0 2px var(--err); }

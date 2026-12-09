@@ -157,6 +157,36 @@ export class Game {
     return true;
   }
 
+  /**
+   * Bascule une note dans plusieurs cases d'un coup (une seule étape d'annulation).
+   * Si au moins une case vide n'a pas la note, on l'ajoute partout ; si toutes l'ont, on la retire partout.
+   * Les cases remplies sont ignorées.
+   * @returns {{cells:number[], added:boolean}|null} cases modifiées, ou null si rien n'a changé
+   */
+  toggleNoteMany(indices, d, kind = 'corner') {
+    if (this.status !== 'playing') return null;
+    const arr = kind === 'center' ? this.center : this.corner;
+    const b = bit(d);
+    const empty = [...new Set(indices)].filter((i) => i >= 0 && i < 81 && !this.values[i]);
+    if (!empty.length) return null;
+    const added = empty.some((i) => !(arr[i] & b));
+    const cells = empty.filter((i) => !!(arr[i] & b) !== added);
+    this.record();
+    for (const i of cells) arr[i] ^= b;
+    return { cells, added };
+  }
+
+  /** Efface plusieurs cases d'un coup (une seule étape d'annulation). Renvoie les cases effacées. */
+  eraseMany(indices) {
+    if (this.status !== 'playing') return [];
+    const cells = [...new Set(indices)].filter((i) => i >= 0 && i < 81 && !this.isGiven(i)
+      && !(this.values[i] && !this.isWrong(i)) && (this.values[i] || this.corner[i] || this.center[i]));
+    if (!cells.length) return [];
+    this.record();
+    for (const i of cells) { this.values[i] = 0; this.corner[i] = 0; this.center[i] = 0; }
+    return cells;
+  }
+
   erase(i) {
     if (this.status !== 'playing' || this.isGiven(i)) return { type: 'ignored', cell: i };
     if (this.values[i] && !this.isWrong(i)) return { type: 'ignored', cell: i };
