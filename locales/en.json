@@ -72,7 +72,7 @@
       "one": "{d}, {count} left",
       "other": "{d}, {count} left"
     },
-    "kbdHelp": "Keyboard: 1–9 · arrows · N mode · Shift+digit corner · Alt+digit centre · F fast notes · Del · Ctrl+Z / Ctrl+Y · H hint · L learn · Space pause"
+    "kbdHelp": "Keyboard: 1–9 · arrows · N mode · Shift+digit corner · Alt+digit centre · F fast notes · Del · Ctrl+Z / Ctrl+Y · H hint · L learn · Space pause · Drag, Ctrl+click or Shift+click/arrows: several cells"
   },
   "mode": {
     "aria": "Input mode",

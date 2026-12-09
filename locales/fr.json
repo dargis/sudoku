@@ -72,7 +72,7 @@
       "one": "{d}, reste {count}",
       "other": "{d}, reste {count}"
     },
-    "kbdHelp": "Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · L apprentissage · Espace pause"
+    "kbdHelp": "Clavier : 1–9 · flèches · N mode · Maj+chiffre coin · Alt+chiffre centre · F notes rapides · Suppr · Ctrl+Z / Ctrl+Y · H indice · L apprentissage · Espace pause · Glisser, Ctrl+clic ou Maj+clic/flèches : plusieurs cases"
   },
   "mode": {
     "aria": "Mode de saisie",
