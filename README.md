@@ -10,7 +10,7 @@ Disponible en **français** et en **anglais** (langue détectée automatiquement
 - 5 niveaux : Facile, Moyen, Difficile, Expert, Extrême. Chaque grille est **générée à la volée**, a une **solution unique garantie**, et son niveau est mesuré par les techniques humaines nécessaires pour la résoudre (pas seulement le nombre d'indices).
 - Trois modes de saisie : **Stylo**, **Notes coin** (positionnelles, petite grille 3×3) et **Notes centre**.
 - **Notes rapides** : remplit d'un geste toutes les notes positionnelles possibles.
-- **Sélection multiple sur PC** : glisser la souris, Ctrl+clic, Maj+clic ou Maj+flèches pour choisir plusieurs cases, puis taper un chiffre pour basculer cette note dans toutes les cases vides d'un coup (ajoutée partout si une case ne l'a pas, retirée partout si toutes l'ont). La sélection reste en place pour enchaîner plusieurs chiffres, et Ctrl+Z annule le tout en une étape.
+- **Sélection multiple** : glisser sur la grille (souris ou doigt), ou sur PC Ctrl+clic, Maj+clic ou Maj+flèches pour choisir plusieurs cases, puis taper un chiffre pour basculer cette note dans toutes les cases vides d'un coup (ajoutée partout si une case ne l'a pas, retirée partout si toutes l'ont). La sélection reste en place pour enchaîner plusieurs chiffres, et Ctrl+Z annule le tout en une étape.
 - Retrait automatique des notes quand un chiffre est posé.
 - **Limite de 3 erreurs** avec compteur visible ; à la troisième, la partie s'arrête avec le choix : seconde chance, recommencer la grille ou nouvelle grille. (Désactivable : « mode zen ».)
 - **Pause** : le chrono s'arrête et la grille est masquée. Pause automatique quand l'app passe en arrière-plan.

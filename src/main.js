@@ -351,7 +351,7 @@ function selectCell(i, e) {
   } else { feedback.tap(); renderGame(); }
 }
 
-/** Glisser à la souris : étend la sélection, ou peint la note en « chiffre d'abord ». */
+/** Glisser (souris ou doigt) : étend la sélection, ou peint la note en « chiffre d'abord ». */
 function dragCell(i, e) {
   if (!canPlay() || S.selected < 0) return;
   if (S.learn.on && S.learn.view === 'find') return;
@@ -1069,7 +1069,7 @@ const SETTINGS_SCHEMA = [
   ['visual', ['highlightUnits', 'highlightSame', 'highlightNotes', 'hideCompleted']],
   ['feel', ['sound', 'haptics', 'reduceMotion']],
 ];
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 function openSettings() {
   const st = S.settings;
   const desc = (k) => (has(`settings.desc.${k}`) ? t(`settings.desc.${k}`) : '');
