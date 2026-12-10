@@ -250,6 +250,8 @@ button.card:active { transform: scale(.98); }
   background: var(--surface); border: 2.5px solid var(--line-strong); border-radius: 14px; overflow: hidden; box-shadow: var(--board-shadow);
   user-select: none; -webkit-user-select: none; touch-action: manipulation; outline: none; transition: filter .35s var(--ease);
 }
+/* Grille de jeu : le doigt glisse pour sélectionner des cases au lieu de faire défiler la page. */
+#board { touch-action: none; }
 .board:focus-visible { box-shadow: var(--board-shadow), 0 0 0 4px var(--accent-soft); }
 .cell {
   position: relative; display: grid; place-items: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -263,7 +265,7 @@ button.card:active { transform: scale(.98); }
 .cell.peer { background: var(--peer); }
 .cell.same { background: var(--same); }
 .cell.selected { background: var(--sel); }
-/* Sélection multiple (PC) : même teinte que la case active, en plus pâle, avec un liseré. */
+/* Sélection multiple : même teinte que la case active, en plus pâle. */
 .cell.multi { background: color-mix(in srgb, var(--sel) 75%, var(--surface)); }
 .cell.hint-unit { background: var(--hint-unit); }
 .cell.hint-focus { background: var(--hint); }

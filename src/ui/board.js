@@ -30,14 +30,25 @@ export function createBoard(el, onCell, onDrag) {
     e.preventDefault();
     el.focus({ preventScroll: true });
     onCell(+cell.dataset.i, e);
-    // Glisser à la souris ou au stylet ; au doigt, on évite les sélections accidentelles.
-    if (onDrag && e.pointerType !== 'touch' && e.button === 0) dragFrom = +cell.dataset.i;
+    // Glisser (souris, stylet ou doigt) pour sélectionner plusieurs cases.
+    if (onDrag && e.isPrimary && e.button === 0) {
+      dragFrom = +cell.dataset.i;
+      startX = e.clientX; startY = e.clientY;
+      // Au doigt, un petit tremblement près d'un bord ne doit pas sélectionner la case voisine :
+      // le glisser ne démarre qu'après un vrai déplacement (une demi-case).
+      armed = e.pointerType !== 'touch';
+      threshold = cell.getBoundingClientRect().width * 0.5;
+    }
   });
-  let dragFrom = -1, last = -1;
+  let dragFrom = -1, last = -1, startX = 0, startY = 0, armed = false, threshold = 0;
   if (onDrag) {
     el.addEventListener('pointermove', (e) => {
-      if (dragFrom < 0) return;
+      if (dragFrom < 0 || !e.isPrimary) return;
       if (!(e.buttons & 1)) { dragFrom = -1; last = -1; return; }
+      if (!armed) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) < threshold) return;
+        armed = true;
+      }
       const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
       if (!cell || !el.contains(cell)) return;
       const i = +cell.dataset.i;
